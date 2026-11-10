@@ -1,0 +1,24 @@
+// Variables: the --remaily-* tokens every style reads, declared once in assets/css/remaily.css with no
+// specificity, so a theme sets any of them on .remaily (or :root) to restyle every form
+
+$tokens: (
+	accent: #1b2aff,
+	accent-hover: #1420d6,
+	on-accent: #ffffff,
+	border: color-mix(in srgb, currentColor 22%, transparent),
+	border-hover: color-mix(in srgb, currentColor 40%, transparent),
+	field-bg: transparent,
+	muted: color-mix(in srgb, currentColor 65%, transparent),
+	danger: #d92d20,
+	success: #12805c,
+	radius: 6px,
+	gap: 1.25rem,
+	control-padding: .75em 1em,
+	focus-ring: 0 0 0 3px color-mix(in srgb, #1b2aff 25%, transparent),
+);
+
+@mixin tokens {
+	@each $name, $value in $tokens {
+		--remaily-#{$name}: #{$value};
+	}
+}

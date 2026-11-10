@@ -1,0 +1,298 @@
+// What every form needs, whatever its style: the tokens, hidden parts, the sending state
+
+@use "variables" as *;
+
+:where(.remaily) {
+	@include tokens;
+}
+
+.remaily [hidden],
+.remaily-group[hidden] {
+	display: none !important;
+}
+
+// A field's wrapper is a <span> (it may sit in a <label>): as a column it leaves no line-height gap under its
+// control, which keeps the width it has in a block (100% stays 100%). No specificity, so a theme's rule wins
+:where(.remaily-field) {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+// A theme's margin on inputs (textarea { margin-bottom }) would stay inside the field and leave a gap under it; the
+// space between fields belongs to the markup around them
+.remaily-field > .remaily-control {
+	margin: 0;
+}
+
+// A number's country list: the picked country's flag and a caret inside the input, at its start, with the list
+// itself invisible over them (the flag opens it). The input keeps its theme's look; only room is made for the flag
+:where(.remaily-flagged) {
+	position: relative;
+	display: flex;
+	align-self: stretch;
+	min-inline-size: 0;
+}
+
+.remaily-flagged > .remaily-control {
+	flex: 1;
+	min-inline-size: 0;
+	margin: 0;
+}
+
+// Over any theme's padding, or the number would run under the flag
+.remaily-tel > .remaily-control {
+	padding-inline-start: 3.4em !important;
+}
+
+:where(.remaily-flag) {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: .9em;
+	display: flex;
+	gap: .4em;
+	align-items: center;
+	line-height: 1;
+	pointer-events: none;
+
+}
+
+// WordPress draws emoji as images; a theme's rule for images (rounded, with a margin) isn't meant for them
+.remaily-flagged .remaily-flag img {
+	margin: 0;
+	border-radius: 0;
+}
+
+:where(.remaily-flag__caret) {
+	flex: none;
+	border-block-start: .3em solid;
+	border-inline: .28em solid transparent;
+	opacity: .55;
+}
+
+// No country picked yet ("— Please choose —"): no flag, so no caret either, and the text where the field's starts
+:where(.remaily-flag) [data-remaily-flag]:empty,
+:where(.remaily-flag) [data-remaily-flag]:empty + .remaily-flag__caret {
+	display: none;
+}
+
+:where(.remaily-flag__name) {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// Where the list's own text would start (its padding, read by the front script), up to its arrow if the theme draws one
+:where(.remaily-country > .remaily-flag) {
+	inset-inline-start: var(--remaily-flag-start, .9em);
+	inset-inline-end: 2.5em;
+}
+
+// A Country field: its list's own text is hidden while the front script runs (is-ready) and the flag, caret and name are
+// drawn over it; without JavaScript it stays a plain list with a flag before each name
+.remaily-country:not(.is-ready) > .remaily-flag {
+	display: none;
+}
+
+// Only the text: borders drawn in the text's color (currentColor) stay
+.remaily-country.is-ready > .remaily-control {
+	-webkit-text-fill-color: transparent;
+}
+
+.remaily-country.is-ready > .remaily-control option {
+	-webkit-text-fill-color: initial;
+}
+
+.remaily-tel__country {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	z-index: 1;
+	inline-size: 3.2em;
+	block-size: 100%;
+	margin: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+	opacity: 0;
+}
+
+// A payment takes the form's width: the field lines its parts up at the start, which would leave the provider's
+// card fields and buttons a narrow column
+:where(.remaily-payment) {
+	display: grid;
+	gap: 1rem;
+	align-self: stretch;
+	min-inline-size: 0;
+}
+
+:where(.remaily-payment)[hidden] {
+	display: none;
+}
+
+:where(.remaily-payment__actions) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	align-items: center;
+}
+
+// The providers to pick from: a row of plain buttons, the picked one in the accent color. No specificity, so a theme
+// restyles them
+:where(.remaily-payment__methods) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+}
+
+:where(.remaily-payment__method) {
+	padding: .625em 1.125em;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	background: transparent;
+	border: 1px solid var(--remaily-border, currentColor);
+	border-radius: var(--remaily-radius, 6px);
+}
+
+:where(.remaily-payment__method):hover {
+	border-color: var(--remaily-border-hover, currentColor);
+}
+
+:where(.remaily-payment__method):focus-visible {
+	outline: none;
+	box-shadow: var(--remaily-focus-ring);
+}
+
+:where(.remaily-payment__method)[aria-pressed="true"] {
+	color: var(--remaily-accent);
+	border-color: var(--remaily-accent);
+	box-shadow: inset 0 0 0 1px var(--remaily-accent);
+}
+
+:where(.remaily-payment__method):disabled {
+	cursor: progress;
+	opacity: .6;
+}
+
+// The response: its icon beside the text, centered on the first line whatever the theme's line height.
+// Colors from the tokens for every style; no specificity, so a theme changes the type or the radius
+:where(.remaily-alert) {
+	display: flex;
+	align-items: flex-start;
+	gap: .625em;
+	padding: .875em 1em;
+	color: var(--remaily-danger);
+	background: color-mix(in srgb, var(--remaily-danger) 7%, transparent);
+	border: 1px solid color-mix(in srgb, var(--remaily-danger) 30%, transparent);
+	border-radius: var(--remaily-radius);
+}
+
+:where(.remaily-alert--success) {
+	color: var(--remaily-success);
+	background: color-mix(in srgb, var(--remaily-success) 7%, transparent);
+	border-color: color-mix(in srgb, var(--remaily-success) 30%, transparent);
+}
+
+// The response: in from a few pixels below, out the same way ("hide the success message"), then form.js empties it
+@keyframes remaily-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+:where([data-remaily-response] > *) {
+	animation: remaily-in .2s cubic-bezier(.2, .7, .3, 1);
+}
+
+:where([data-remaily-response].is-hiding > *) {
+	opacity: 0;
+	transform: translateY(4px);
+	transition: opacity .2s cubic-bezier(.4, 0, .6, 1), transform .2s cubic-bezier(.4, 0, .6, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where([data-remaily-response] > *) {
+		animation: none;
+	}
+
+	:where([data-remaily-response].is-hiding > *) {
+		transform: none;
+		transition: none;
+	}
+}
+
+// Logged-in users only: a note, not an error
+:where(.remaily-alert--locked) {
+	color: inherit;
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	border-color: var(--remaily-border);
+}
+
+:where(.remaily-alert__icon) {
+	flex: none;
+	inline-size: 1.25em;
+	block-size: 1.25em;
+	margin-block-start: calc((1lh - 1.25em) / 2);
+}
+
+.remaily__hp {
+	position: absolute !important;
+	// Off the start side: an RTL page would scroll to anything past its left edge
+	inset-inline-start: -9999px !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+// reCAPTCHA's badge hidden (Settings → Spam); visibility, not display: Google's script needs it
+body:has([data-remaily-captcha="recaptcha"][data-badge="hide"]) .grecaptcha-badge {
+	visibility: hidden;
+}
+
+.remaily-response:empty {
+	display: none;
+}
+
+.remaily.is-sending :is(.remaily-control--submit, [data-remaily-submit]) {
+	cursor: progress;
+}
+
+// The spinner of a form being sent, after the submit button's label (the Submit field's, or an <a data-remaily-submit>)
+.remaily.is-sending :is(.remaily-control--submit, [data-remaily-submit])::after {
+	content: "";
+	display: inline-block;
+	inline-size: 1em;
+	block-size: 1em;
+	margin-inline-start: .625em;
+	vertical-align: -.125em;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: 50%;
+	animation: remaily-spin .7s linear infinite;
+}
+
+@keyframes remaily-spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.remaily.is-sending :is(.remaily-control--submit, [data-remaily-submit])::after {
+		animation-duration: 2s;
+	}
+}
+
+// A repeated group: its rows one under another, then Add. No specificity, so a theme's rule wins
+:where(.remaily-repeater, .remaily-repeater__rows) {
+	display: grid;
+	gap: 1rem;
+}
+
+:where(.remaily-repeater__add) {
+	justify-self: start;
+}

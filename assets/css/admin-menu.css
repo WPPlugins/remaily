@@ -1,0 +1,1 @@
+#adminmenu #toplevel_page_edit-post_type-remaily_form .wp-submenu li:has(>a[href*="post-new.php?post_type=remaily_form"]){padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)}@media screen and (max-width: 782px){#adminmenu #toplevel_page_edit-post_type-remaily_form .wp-menu-image.svg{background-position:center calc(50% + 2px)}}

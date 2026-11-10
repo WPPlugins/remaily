@@ -1,0 +1,355 @@
+@use "variables" as *;
+@use "mixins" as *;
+
+/* Admin header: light, logo + "{name} {word}", version, links, then pills (dashboard pages or settings tabs).
+   Shared by the plugin's admin pages: the forms list and the settings. */
+
+.vlt-admin-header {
+
+	--mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+	margin-top: 22px;
+	font-family: var(--font);
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-lg);
+	-webkit-font-smoothing: antialiased;
+	overflow: hidden;
+	@include base-tokens;
+	@include tokens(light);
+
+	* {
+		box-sizing: border-box;
+	}
+}
+
+.vlt-admin-header__top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 24px 28px;
+}
+
+.vlt-admin-header__brand {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+}
+
+.vlt-admin-header__logo {
+	display: block;
+	flex: none;
+	width: 52px;
+	height: 52px;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 5px 6px rgba(35, 42, 240, .12));
+	}
+}
+
+.vlt-admin-header__titles {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.vlt-admin-header__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.vlt-admin-header__title {
+	margin: 0;
+	font-family: var(--font);
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1;
+	color: inherit;
+	letter-spacing: -.025em;
+
+	// The accent word: light, in the violet to coral gradient
+	em {
+		font-size: 32px;
+		font-weight: 300;
+		font-style: normal;
+		color: transparent;
+		letter-spacing: -.03em;
+		background: linear-gradient(100deg, #6b76ff, var(--brand) 70%);
+		-webkit-background-clip: text;
+		background-clip: text;
+	}
+}
+
+.vlt-admin-header__version {
+	display: inline-flex;
+	align-items: center;
+	height: var(--chip-h);
+	padding: 0 10px;
+	font: var(--fw-medium) 12px var(--mono);
+	color: var(--brand-text);
+	background: var(--muted-bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-pill);
+}
+
+.vlt-admin-header__tagline {
+	margin: 0;
+	font-size: 14px;
+	color: var(--muted);
+}
+
+// Figures in place of the links (Add-ons): side by side, a line between them
+.vlt-admin-header__stats {
+	display: flex;
+	align-self: stretch;
+	margin: -24px -28px -24px 0;
+
+	dt {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		font-size: 26px;
+		font-weight: var(--fw-bold);
+		line-height: 1.1;
+		color: var(--text);
+	}
+
+	dd {
+		margin: 4px 0 0;
+		font-size: 14px;
+		color: var(--muted);
+	}
+
+	.remaily-glyph {
+		width: 26px;
+		height: 26px;
+		font-size: 26px;
+		color: var(--brand);
+	}
+}
+
+.vlt-admin-header__stat {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 20px 28px;
+	border-inline-start: 1px solid var(--border);
+}
+
+.vlt-admin-header__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.vlt-admin-header__link {
+	display: inline-flex;
+	align-items: center;
+	height: 40px;
+	padding: 0 16px;
+	font-size: 14px;
+	font-weight: var(--fw-button);
+	text-decoration: none;
+	border-radius: var(--radius);
+	transition: background .2s var(--ease), color .2s var(--ease);
+
+	&:focus {
+		border-radius: var(--radius);
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--mark);
+	}
+
+	&.is-ghost {
+		color: var(--text);
+		border: 1px solid var(--border-strong);
+
+		&:hover {
+			color: var(--text);
+			background: var(--muted-bg);
+		}
+	}
+
+	&.is-brand {
+		font-weight: var(--fw-button);
+		color: var(--on-brand);
+		background: var(--brand);
+
+		&:hover {
+			color: var(--on-brand);
+			background: var(--brand-hover);
+		}
+	}
+}
+
+// The dashboard pages as pills
+.vlt-admin-header__nav {
+	display: flex;
+	gap: 4px;
+	padding: 14px 20px;
+	border-top: 1px solid var(--border);
+	overflow-x: auto;
+}
+
+.vlt-admin-header__nav-item {
+	display: inline-flex;
+	flex: none;
+	gap: 8px;
+	align-items: center;
+	height: 36px;
+	padding: 0 14px;
+	margin: 0;
+	font-family: var(--font);
+	font-size: 14px;
+	font-weight: var(--fw-medium);
+	color: var(--text-2);
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+	border-radius: var(--radius-pill);
+	transition: background .2s var(--ease), color .2s var(--ease);
+
+	// WordPress' a:focus squares links (border-radius: 2px): the pill keeps its shape
+	&:hover,
+	&:focus {
+		color: var(--text);
+		background: var(--muted-bg);
+		border-radius: var(--radius-pill);
+		outline: none;
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--mark);
+	}
+
+	&.is-active,
+	&.is-active:hover,
+	&[aria-selected="true"],
+	&[aria-selected="true"]:hover {
+		font-weight: var(--fw-semibold);
+		color: var(--on-brand);
+		background: var(--brand);
+	}
+}
+
+// Settings tabs carry an icon
+.vlt-admin-header__nav-item .remaily-glyph {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+}
+
+// The same pills on the light page (settings tabs under a dashboard's own header)
+.vlt-admin-header__nav.is-light {
+	padding: 0;
+	margin-bottom: 20px;
+	border: 0;
+
+	.vlt-admin-header__nav-item {
+		color: var(--text-2);
+
+		&:hover,
+		&:focus {
+			color: var(--text);
+			background: var(--muted-bg);
+		}
+
+		&[aria-selected="true"],
+		&[aria-selected="true"]:hover {
+			color: var(--on-brand);
+			background: var(--brand);
+		}
+	}
+}
+
+// Something to look at on that page
+.vlt-admin-header__dot {
+	width: 7px;
+	height: 7px;
+	background: var(--muted);
+	border-radius: 50%;
+
+	&.is-danger {
+		background: var(--danger);
+	}
+
+	&.is-warning {
+		background: var(--warning);
+	}
+}
+
+@media (max-width: $bp-wp-md) {
+	.vlt-admin-header__top {
+		padding: 20px;
+	}
+
+	.vlt-admin-header__stats {
+		width: calc(100% + 40px);
+		margin: 0 -20px -20px;
+		border-top: 1px solid var(--border);
+	}
+
+	.vlt-admin-header__stat {
+		flex: 1;
+		padding: 14px 20px;
+
+		&:first-child {
+			border-inline-start: 0;
+		}
+	}
+
+	.vlt-admin-header__title {
+		font-size: 24px;
+
+		em {
+			font-size: 27px;
+		}
+	}
+
+	// Every tab in sight on a phone: they wrap instead of scrolling out of view
+	.vlt-admin-header__nav {
+		flex-wrap: wrap;
+		padding: 12px;
+		overflow-x: visible;
+	}
+}
+
+// WordPress's a:focus (a 2px ring, an outline, #043959) is for its own links: ours keep their look, with our ring
+// from the keyboard only
+:is(.vlt-settings-page, .vlt-admin-header, .remaily-addon-window) a:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+:is(.vlt-settings-page, .vlt-admin-header, .remaily-addon-window) a:focus-visible {
+	box-shadow: 0 0 0 3px var(--mark);
+}
+
+// With tabs under it (a dashboard page), the header stays on screen as the page scrolls, its top slid away: only that row
+// shows, as the save bar does at the bottom (admin-settings.js sets --vlt-header-top)
+.vlt-admin-header:has(> .vlt-admin-header__nav) {
+	position: sticky;
+	top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--vlt-header-top, 0px));
+	z-index: 20;
+
+	// The admin bar scrolls away on a phone
+	@media (max-width: 600px) {
+		top: calc(0px - var(--vlt-header-top, 0px));
+	}
+}

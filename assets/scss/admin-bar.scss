@@ -1,0 +1,15 @@
+// Admin bar menu of the forms on a page (assets/js/admin-bar.js): the Re:Maily mark before the label
+#wpadminbar #wp-admin-bar-remaily > .ab-item::before {
+	content: "";
+	top: 6px;
+	width: 20px;
+	height: 20px;
+	margin-inline-end: 6px;
+	padding: 0;
+	background-color: #a7aaad;
+	mask: url("../icons/menu.svg") center / contain no-repeat;
+}
+
+#wpadminbar #wp-admin-bar-remaily.hover > .ab-item::before {
+	background-color: #72aee6;
+}

@@ -1,0 +1,15 @@
+/* The Contact Form menu, on the plugin's screens: a line under the forms (Contact Forms, Add New), before Entries,
+   Settings and Documentation */
+
+#adminmenu #toplevel_page_edit-post_type-remaily_form .wp-submenu li:has(> a[href*="post-new.php?post_type=remaily_form"]) {
+	padding-bottom: 6px;
+	margin-bottom: 6px;
+	border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+// On a phone the icon's box is 30px; WordPress's own icons keep their 34px, so they sit 2px lower
+@media screen and (max-width: 782px) {
+	#adminmenu #toplevel_page_edit-post_type-remaily_form .wp-menu-image.svg {
+		background-position: center calc(50% + 2px);
+	}
+}

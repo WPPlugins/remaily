@@ -1,0 +1,2647 @@
+// The form editor's look: white cards on the admin's grey, a blue accent, light only
+
+// A small title over a list, a line running to the edge (as Forma's group titles)
+@mixin group-title {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0 0 12px;
+	font-size: 11px;
+	font-weight: var(--re-medium);
+	line-height: normal;
+	color: var(--re-muted);
+	text-transform: uppercase;
+	letter-spacing: .06em;
+
+	&::after {
+		content: "";
+		flex: 1;
+		height: 1px;
+		background: var(--re-border);
+	}
+}
+
+.remaily-editor-wrap {
+	// As WordPress's .wrap, so the card sits where the Settings and Add-ons ones do
+	margin: 10px 20px 0 2px;
+}
+
+.remaily-editor {
+	--re-accent: #1b2aff;
+	--re-accent-hover: #1420d6;
+	--re-accent-soft: #eef0ff;
+	--re-text: #1d2327;
+	--re-text-2: #3c434a;
+	--re-muted: #646970;
+	--re-border: #dcdcde;
+	--re-border-strong: #c3c4c7;
+	--re-bg: #f6f7f7;
+	--re-danger: #d63638;
+	--re-danger-hover: #b32d2e;
+	--re-success: #00a32a;
+	--re-input-border: #8c8f94;
+	--re-radius: 6px;
+	--re-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	// As WordPress's admin (and the Settings page): text 400, labels, headings and tabs 600
+	--re-medium: 400;
+	--re-semibold: 600;
+	--re-bold: 600;
+	--re-heavy: 600;
+	// Every button: a touch above the text, as on the Settings page
+	--re-button: 500;
+
+	position: relative;
+	margin-top: 22px;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: 14px;
+	color: var(--re-text);
+	-webkit-font-smoothing: antialiased;
+
+	// WordPress's a:focus (a 2px ring, an outline, #043959) is for its own links: ours keep their look
+	a:focus {
+		outline: none;
+		box-shadow: none;
+	}
+
+	a:focus-visible {
+		box-shadow: 0 0 0 3px var(--re-accent-soft);
+	}
+
+	// Links in text: an accent underline that fills on hover (as Forma's)
+	a:not([class]) {
+		color: var(--re-text);
+		text-decoration: underline;
+		text-decoration-color: var(--re-accent);
+		background: linear-gradient(var(--re-accent-soft), var(--re-accent-soft)) no-repeat 0 100% / 100% 0;
+		transition: background-size .25s ease;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
+
+		&:hover {
+			background-size: 100% 100%;
+		}
+
+		&:focus {
+			box-shadow: none;
+		}
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+}
+
+// No weight of its own, so each button's size wins
+:where(.remaily-editor) button {
+	font: inherit;
+}
+
+.remaily-icon {
+	display: inline-flex;
+	flex: none;
+
+	svg {
+		display: block;
+	}
+}
+
+.remaily-card {
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: var(--re-radius);
+}
+
+// Buttons
+
+.remaily-button {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	padding: 0 16px;
+	font-weight: var(--re-button);
+	line-height: 1;
+	color: var(--re-text);
+	cursor: pointer;
+	background: #fff;
+	border: 1px solid var(--re-border-strong);
+	border-radius: var(--re-radius);
+	transition: background-color .15s, border-color .15s, color .15s;
+
+	&:hover {
+		border-color: var(--re-text-2);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--re-accent);
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: .6;
+	}
+
+	&.is-primary {
+		color: #fff;
+		background: var(--re-accent);
+		border-color: var(--re-accent);
+
+		&:hover {
+			background: var(--re-accent-hover);
+			border-color: var(--re-accent-hover);
+		}
+	}
+
+
+	&.is-dark {
+		color: #fff;
+		background: #1d2327;
+		border-color: #1d2327;
+
+		&:hover {
+			background: #000;
+			border-color: #000;
+		}
+	}
+
+	&.is-danger {
+		color: #fff;
+		background: var(--re-danger);
+		border-color: var(--re-danger);
+
+		&:hover {
+			background: var(--re-danger-hover);
+		}
+	}
+
+	&.is-full {
+		width: 100%;
+	}
+}
+
+// Header
+
+.remaily-head {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+}
+
+.remaily-head__brand {
+	display: flex;
+	gap: 18px;
+	align-items: center;
+	min-width: 0;
+	padding: 24px 28px;
+}
+
+.remaily-logo {
+	display: block;
+	flex: none;
+	width: 52px;
+	height: 52px;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 5px 6px rgba(35, 42, 240, .12));
+	}
+}
+
+.remaily-head__titles {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+// Title and note: text with a pencil shown on hover; a click edits it in place
+.remaily-head__title,
+.remaily-head__note {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	justify-self: start;
+	padding: 0;
+	margin: 0;
+	text-align: start;
+	cursor: text;
+	background: none;
+	border: 0;
+
+	.remaily-icon {
+		color: var(--re-muted);
+		opacity: 0;
+		transition: opacity .15s;
+	}
+
+	&:hover .remaily-icon,
+	&:focus-visible .remaily-icon {
+		opacity: 1;
+	}
+}
+
+.remaily-head__note svg {
+	width: 13px;
+	height: 13px;
+}
+
+// Editing: the same text in the same place, nothing drawn around it
+.remaily-editor .remaily-head__title-input,
+.remaily-editor .remaily-head__description {
+	display: block;
+	width: 100%;
+	min-width: 320px;
+	min-height: 0;
+	padding: 0;
+	margin: 0;
+	font-family: inherit;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	outline: none;
+	box-shadow: none;
+
+	&:focus {
+		border: 0;
+		outline: none;
+		box-shadow: none;
+	}
+}
+
+.remaily-head__title,
+.remaily-editor .remaily-head__title-input {
+	height: 29px;
+	font-size: 22px;
+	font-weight: var(--re-heavy);
+	line-height: 29px;
+	color: var(--re-text);
+	letter-spacing: -.02em;
+}
+
+.remaily-head__note,
+.remaily-editor .remaily-head__description {
+	height: 20px;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--re-muted);
+}
+
+// Shown, not edited: a long title or note wraps on a narrow screen instead of running over the next line
+.remaily-head__title,
+.remaily-head__note {
+	height: auto;
+	min-height: 20px;
+	overflow-wrap: anywhere;
+}
+
+// Writing a note: the hint makes way for it
+.remaily-editor .remaily-head__description:focus::placeholder {
+	color: transparent;
+}
+
+.remaily-head__actions {
+	display: flex;
+	gap: 10px;
+	padding: 24px 28px;
+}
+
+.remaily-head__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: 10px 26px;
+	align-items: center;
+	padding: 14px 28px;
+	border-top: 1px solid var(--re-border);
+}
+
+.remaily-tab {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 6px 0;
+	font-size: 14px;
+	font-weight: var(--re-semibold);
+	color: var(--re-text);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-bottom: 2px solid transparent;
+
+	&.is-active {
+		font-weight: var(--re-bold);
+		color: var(--re-accent);
+		border-bottom-color: var(--re-accent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--re-accent);
+		outline-offset: 2px;
+	}
+}
+
+.remaily-tab__dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	background: var(--re-accent);
+	border-radius: 50%;
+}
+
+// Field palette
+
+.remaily-pane {
+	&.is-hidden {
+		display: none;
+	}
+}
+
+.remaily-palette {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+	justify-content: space-between;
+	margin: 22px 0 12px;
+}
+
+.remaily-palette__types {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.remaily-palette__item {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	height: 28px;
+	padding: 0 10px;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-accent);
+	white-space: nowrap;
+	cursor: grab;
+	background: #fff;
+	border: 1px solid var(--re-accent);
+	border-radius: 3px;
+	transition: background-color .15s, color .15s;
+
+	.remaily-icon svg {
+		width: 13px;
+		height: 13px;
+	}
+
+	&:hover {
+		color: #fff;
+		background: var(--re-accent);
+	}
+
+	&.is-muted {
+		color: var(--re-muted);
+		border-color: var(--re-border-strong);
+
+		&:hover {
+			color: #fff;
+			background: var(--re-muted);
+			border-color: var(--re-muted);
+		}
+	}
+}
+
+// Workspace: the editor and its sidebar
+
+.remaily-workspace {
+	// The code stops at the window's height and scroll inside, so a long form doesn't
+	// stretch the page; never under 560px
+	--re-content-height: max(560px, calc(100vh - 260px));
+
+	// Rounds the corners without making a scroll container
+	overflow: clip;
+}
+
+// Chips inside HTML tags: named above the code
+.remaily-workspace__problem {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 8px 12px;
+	margin: 0;
+	font-size: 12px;
+	color: #8a2424;
+	background: #fcf0f1;
+	border-bottom: 1px solid #f2c4c5;
+
+	.remaily-icon {
+		display: inline-flex;
+		color: #d63638;
+	}
+
+	svg {
+		width: 14px;
+		height: 14px;
+	}
+}
+
+.remaily-workspace__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	padding: 8px 12px;
+	font-size: 12px;
+	background: var(--re-bg);
+	border-bottom: 1px solid var(--re-border);
+}
+
+.remaily-dots {
+	display: inline-flex;
+	gap: 5px;
+
+	i {
+		width: 9px;
+		height: 9px;
+		background: var(--re-border-strong);
+		border-radius: 50%;
+	}
+}
+
+// The field buttons only add to the HTML; without them the code keeps their room above it
+.remaily-palette[hidden] {
+	display: none;
+
+	+ .remaily-workspace {
+		margin-top: 22px;
+	}
+}
+
+// HTML, CSS, JavaScript: the code the Form tab shows
+.remaily-sources {
+	display: inline-flex;
+	margin: -8px 0 -8px -12px;
+}
+
+.remaily-sources__tab {
+	padding: 9px 14px;
+	font-size: 12px;
+	font-weight: var(--re-medium);
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-right: 1px solid var(--re-border);
+
+	&:hover {
+		color: var(--re-text);
+	}
+
+	&.is-active {
+		color: var(--re-text);
+		background: #fff;
+		box-shadow: inset 0 -2px 0 var(--re-accent);
+	}
+}
+
+// Beside the CSS or JavaScript: the classes, the events, an example
+.remaily-source-help {
+	display: grid;
+	gap: 12px;
+	align-content: start;
+	font-size: 13px;
+	color: var(--re-muted);
+
+	h3 {
+		margin: 0;
+		font-size: 14px;
+		font-weight: var(--re-semibold);
+		color: var(--re-text);
+	}
+
+	ul {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		margin: 0;
+		padding-inline-start: calc(var(--depth, 0) * 12px);
+	}
+
+	// As the links in text: an accent underline that fills on hover
+	button {
+		padding: 1px 0;
+		font-family: var(--re-mono);
+		font-size: 12px;
+		color: var(--re-text);
+		text-align: start;
+		text-decoration: underline;
+		text-decoration-color: var(--re-accent);
+		cursor: pointer;
+		background: linear-gradient(var(--re-accent-soft), var(--re-accent-soft)) no-repeat 0 100% / 100% 0;
+		border: 0;
+		transition: background-size .25s ease;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
+
+		&:hover {
+			background-size: 100% 100%;
+		}
+
+		&:disabled {
+			text-decoration: none;
+			cursor: default;
+			background: none;
+			opacity: .6;
+		}
+	}
+
+	// As wide as its words, so its hover fill doesn't run across the column
+	a {
+		justify-self: start;
+	}
+
+	code,
+	pre {
+		font-family: var(--re-mono);
+		font-size: 12px;
+	}
+
+	pre {
+		margin: 0;
+		padding: 12px;
+		color: var(--re-text-2);
+		overflow-x: auto;
+		white-space: pre;
+		tab-size: 4;
+		background: var(--re-bg);
+		border-radius: var(--re-radius);
+	}
+
+	p {
+		margin: 0;
+	}
+}
+
+.remaily-source-help__note {
+	padding: 10px 12px;
+	color: #8a6116;
+	background: #fcf9e8;
+	border-radius: var(--re-radius);
+}
+
+.remaily-workspace__code {
+	padding: 0;
+	font-family: var(--re-mono);
+	font-size: 12px;
+	color: var(--re-muted);
+	background: none;
+}
+
+.remaily-workspace__tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	align-items: center;
+	margin-left: auto;
+	font-weight: var(--re-medium);
+
+	> button {
+		padding: 0;
+		font-size: 12px;
+		white-space: nowrap;
+		color: var(--re-muted);
+		cursor: pointer;
+		background: none;
+		border: 0;
+
+		&.is-active {
+			font-weight: var(--re-bold);
+			color: var(--re-text);
+		}
+
+		&:hover:not(:disabled) {
+			color: var(--re-text);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: .5;
+		}
+	}
+
+	// The AI's way in: the accent, its icon
+	> .remaily-workspace__ai {
+		display: inline-flex;
+		gap: 5px;
+		align-items: center;
+		font-weight: var(--re-semibold);
+		color: var(--re-accent);
+
+		&:hover:not(:disabled) {
+			color: var(--re-accent-hover);
+		}
+
+		svg {
+			width: 14px;
+			height: 14px;
+		}
+	}
+}
+
+.remaily-workspace__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 400px;
+	min-height: 560px;
+}
+
+.remaily-workspace__side {
+	min-width: 0;
+	padding: 24px 20px;
+	border-left: 1px solid var(--re-border);
+}
+
+// The code fills the white area beside the sidebar, as tall as the longer of the two
+.remaily-code {
+	display: flex;
+	flex-direction: column;
+}
+
+// CodeMirror
+
+.remaily-code {
+	min-width: 0;
+
+	&[hidden] {
+		display: none;
+	}
+
+	.cm-editor {
+		flex: 1;
+		min-height: 560px;
+		font-size: 13px;
+
+		&.cm-focused {
+			outline: none;
+		}
+	}
+
+	.cm-scroller {
+		flex-grow: 1;
+		padding: 14px 6px;
+		font-family: var(--re-mono);
+		line-height: 1.6;
+	}
+
+	.cm-content {
+		caret-color: var(--re-accent);
+	}
+
+	// While dragging: the slot the chip will land in, opening a gap between its neighbours
+	.remaily-drop-slot {
+		display: inline-block;
+		width: 36px;
+		height: 20px;
+		margin: 0 4px;
+		vertical-align: -5px;
+		pointer-events: auto;
+		background: var(--re-accent-soft);
+		border: 1.5px dashed var(--re-accent);
+		border-radius: 3px;
+	}
+
+	// While dragging: a thin line at each place a chip can go, taking no room
+	.remaily-drop-spot {
+		position: relative;
+		display: inline-block;
+		width: 0;
+		height: 1.2em;
+		vertical-align: middle;
+
+		&::before {
+			content: "";
+			position: absolute;
+			width: 2px;
+			background: var(--re-accent);
+			border-radius: 1px;
+			opacity: .35;
+			inset: 0 auto 0 -1px;
+		}
+	}
+
+	.cm-selectionBackground,
+	&.cm-focused .cm-selectionBackground,
+	.cm-editor.cm-focused .cm-selectionBackground {
+		background: rgba(27, 42, 255, .14) !important;
+	}
+
+}
+
+// Chips on lines next to each other keep air between them, their selected ring included. The air isn't the chip's: a
+// click in it reaches the line, so the caret goes there
+.remaily-token {
+	display: inline-block;
+	padding-block: 3px;
+	pointer-events: none;
+
+	> * {
+		pointer-events: auto;
+	}
+}
+
+// Beside a chip with no space in the code: as wide as a space (cm.js)
+.remaily-token-gap {
+	display: inline-block;
+	width: 1ch;
+}
+
+// A chip or a field button being dragged: its place stays as a ghost
+.remaily-token.is-dragging,
+.remaily-palette__item.is-dragging {
+	opacity: .35;
+}
+
+.remaily-chip,
+.remaily-group-head {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 1px 8px;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 12px;
+	font-weight: var(--re-semibold);
+	line-height: 20px;
+	vertical-align: 1px;
+	cursor: pointer;
+	user-select: none;
+	border-radius: 3px;
+}
+
+.remaily-chip {
+	color: #fff;
+	background: var(--re-accent);
+
+	transition: box-shadow .15s, background-color .15s;
+
+	svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	&:hover {
+		background: var(--re-accent-hover);
+	}
+
+	// Selected, or its name hovered in the sidebar: a soft ring of air around it
+	&.is-selected,
+	&.is-hovered {
+		--remaily-pulse: 27, 42, 255;
+
+		box-shadow: 0 0 0 4px rgba(var(--remaily-pulse), .2);
+	}
+
+	&.is-unknown {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+		outline: 1px dashed var(--re-accent);
+	}
+
+	// [[captcha]], [[response]]: the plugin's own parts, nothing to set up
+	&.is-place {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+	}
+
+	// [[name:key]]: a field's setting shown as text; soft and without a frame, it isn't a control
+	&.is-info {
+		font-weight: var(--re-regular, 400);
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+
+		&:hover {
+			background: var(--re-accent-soft);
+			box-shadow: inset 0 0 0 1px var(--re-accent);
+		}
+
+		&.is-unknown {
+			color: #d63638;
+			background: #fcf0f1;
+			outline: 1px dashed #d63638;
+		}
+	}
+
+	// Inside an HTML tag, where it breaks the tag
+	&.is-misplaced,
+	&.is-misplaced:hover {
+		--remaily-pulse: 214, 54, 56;
+
+		color: #fff;
+		background: #d63638;
+		outline: 0;
+	}
+
+	// Fields that send nothing (output, count) or show nothing (hidden)
+	&.is-output,
+	&.is-count {
+		background: #50575e;
+
+		&:hover {
+			background: #3c434a;
+		}
+
+		&.is-selected {
+			--remaily-pulse: 80, 87, 94;
+		}
+	}
+
+	&.is-hidden {
+		color: var(--re-accent);
+		background: #fff;
+		outline: 1px dashed var(--re-accent);
+	}
+}
+
+// The chip in the hand while dragging: drawn off screen for the browser to take its picture
+.remaily-drag-image {
+	position: fixed;
+	top: -100px;
+	left: 0;
+	margin: 0;
+}
+
+// Use in text: the field's settings as chips to click or drag into the code (sidebar.js)
+.remaily-info-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+
+	.remaily-chip {
+		font-size: 13px;
+		line-height: 24px;
+		cursor: grab;
+		border: 0;
+	}
+
+	// Under a text input: values to click into it, not to drag
+	&.is-under {
+		margin-top: 8px;
+
+		.remaily-chip {
+			cursor: pointer;
+		}
+	}
+}
+
+.remaily-chip__name {
+	font-weight: var(--re-semibold);
+}
+
+.remaily-chip__grip {
+	font-size: 10px;
+	cursor: grab;
+	opacity: .7;
+}
+
+.remaily-group-head {
+	color: var(--re-text-2);
+	background: #f0f0f1;
+
+	&.is-misplaced {
+		color: #fff;
+		background: #d63638;
+	}
+
+	&.is-selected {
+		color: #fff;
+		background: var(--re-text-2);
+	}
+}
+
+.remaily-group-end {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 11px;
+	color: #8c8f94;
+	user-select: none;
+}
+
+// Each line of a group: its boxes, and the air around them, are drawn by cm.js (boxStyle). No margins above or below:
+// CodeMirror would place clicks a line off
+.cm-line.remaily-gline {
+	position: relative;
+
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		pointer-events: none;
+		background: var(--remaily-box);
+		inset: 0 calc(var(--remaily-shift) * -1);
+	}
+}
+
+
+// Sidebar
+
+.remaily-side {
+	display: grid;
+	gap: 18px;
+}
+
+.remaily-side__head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+
+	&::after {
+		content: "";
+		flex: 1;
+		order: 1;
+		height: 1px;
+		background: var(--re-border);
+	}
+
+	&.is-editing {
+		display: grid;
+
+		&::after {
+			display: none;
+		}
+	}
+}
+
+.remaily-side__name {
+	margin: 0;
+	font-size: 16px;
+	font-weight: var(--re-bold);
+	color: var(--re-text);
+	letter-spacing: -.01em;
+	word-break: break-all;
+}
+
+.remaily-side__rename {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	order: 2;
+	padding: 0;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-text-2);
+	white-space: nowrap;
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	&:hover {
+		color: var(--re-accent);
+	}
+}
+
+.remaily-side__error {
+	margin: 0;
+	font-size: 12px;
+	color: var(--re-danger);
+}
+
+.remaily-side__note {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--re-muted);
+}
+
+.remaily-side__pair {
+	display: grid;
+	gap: 8px;
+}
+
+// Date setting: how it's set, then the date or the days, then what it means today
+.remaily-date {
+	display: grid;
+	gap: 8px;
+}
+
+.remaily-date__offset {
+	display: grid;
+	grid-template-columns: 90px 1fr;
+	gap: 10px;
+	align-items: center;
+
+	span {
+		font-size: 12px;
+		color: var(--re-muted);
+	}
+}
+
+.remaily-date__preview {
+	margin: 0;
+	font-size: 12px;
+	color: var(--re-muted);
+}
+
+.remaily-side__list {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+
+	button {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		width: 100%;
+		padding: 6px 8px;
+		color: var(--re-text-2);
+		text-align: start;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 4px;
+
+		&:hover {
+			color: var(--re-accent);
+			background: var(--re-accent-soft);
+		}
+	}
+}
+
+.remaily-rule {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr 24px;
+	gap: 6px;
+	align-items: center;
+
+	.remaily-field-row {
+		gap: 0;
+	}
+}
+
+.remaily-attr {
+	display: grid;
+	grid-template-columns: 1fr 1fr 24px;
+	gap: 6px;
+	align-items: center;
+	margin-bottom: 6px;
+}
+
+.remaily-attr__remove {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	&:hover {
+		color: var(--re-danger);
+	}
+}
+
+// Number with a ruler (controls.js)
+// The ruler and the arrow keys change it: no browser spin buttons
+.remaily-number input[type="number"] {
+	appearance: textfield;
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+}
+
+.remaily-number__ruler {
+	display: flex;
+	align-items: center;
+	height: 14px;
+	margin-top: 4px;
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity .2s, visibility .2s;
+
+	.remaily-field-row:hover &,
+	.remaily-number.is-dragging & {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
+.remaily-number__step {
+	flex: none;
+	width: 16px;
+	padding: 0;
+	font-size: 8px;
+	line-height: 1;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	&:hover {
+		color: var(--re-text);
+	}
+}
+
+// A whole-pixel tick: the track starts on a pixel and its ticks stay sharp
+.remaily-number__track {
+	flex: 1;
+	height: 10px;
+	margin: 0 4px;
+	touch-action: none;
+	cursor: ew-resize;
+	background-image: linear-gradient(to right, var(--re-border-strong) 2px, transparent 2px);
+	background-size: 5px 100%;
+	mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+
+	&:active {
+		cursor: grabbing;
+	}
+}
+
+// Sidebar: back to all fields, the name that renames
+.remaily-side__back {
+	justify-self: start;
+	padding: 0;
+	margin-bottom: -6px;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	&:hover {
+		color: var(--re-accent);
+	}
+}
+
+.remaily-side__name button {
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	text-align: start;
+	cursor: text;
+	background: none;
+	border: 0;
+}
+
+// Mail tab: what needs checking
+.remaily-problems {
+	background: #fcf9e8;
+
+	.remaily-panel__title {
+		font-size: 15px;
+		color: #8a6116;
+	}
+
+	ul {
+		display: grid;
+		gap: 6px;
+		padding-left: 18px;
+		margin: 0;
+		color: var(--re-text-2);
+		list-style: disc;
+	}
+}
+
+// Something to check on a tab (Mail): a warning sign before its label
+.remaily-tab__problem {
+	display: inline-flex;
+	color: #dba617;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+// Title row: the title, Draft beside it
+.remaily-head__title-row {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.remaily-head__status {
+	padding: 2px 8px;
+	font-size: 12px;
+	font-weight: var(--re-semibold);
+	color: #8a6116;
+	background: #fcf9e8;
+	border: 1px solid #f0d78a;
+	border-radius: 999px;
+}
+
+// Save, and its menu
+.remaily-save {
+	position: relative;
+	display: inline-flex;
+
+	> .remaily-button {
+		border-top-right-radius: 0;
+		border-bottom-right-radius: 0;
+	}
+}
+
+.remaily-save__caret {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	padding: 0;
+	color: #fff;
+	cursor: pointer;
+	background: var(--re-accent);
+	border: 0;
+	border-left: 1px solid rgba(255, 255, 255, .25);
+	border-radius: 0 var(--re-radius) var(--re-radius) 0;
+	transition: background-color .15s;
+
+	svg {
+		width: 15px;
+		height: 15px;
+		transition: transform .2s;
+	}
+
+	&:hover {
+		background: var(--re-accent-hover);
+	}
+
+	.is-open & svg {
+		transform: rotate(180deg);
+	}
+
+	.is-up & svg {
+		transform: rotate(180deg);
+	}
+
+	.is-up.is-open & svg {
+		transform: none;
+	}
+}
+
+// The menu: each way to save with a line on what it does, the current one checked
+.remaily-save__menu {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	display: grid;
+	gap: 2px;
+	width: 300px;
+	padding: 6px;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: 8px;
+	box-shadow: 0 16px 40px -12px rgba(27, 42, 255, .28), 0 2px 6px rgba(29, 35, 39, .06);
+	z-index: 20;
+
+	.is-up & {
+		top: auto;
+		bottom: calc(100% + 6px);
+	}
+
+	> button {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 12px;
+		align-items: center;
+		padding: 10px;
+		text-align: start;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 6px;
+		transition: background-color .15s;
+
+		&:hover,
+		&:focus-visible {
+			background: var(--re-accent-soft);
+			outline: none;
+
+			strong {
+				color: var(--re-accent);
+			}
+		}
+	}
+}
+
+// More: the fields that send nothing (output, count), under the end of the field buttons
+.remaily-more {
+	position: relative;
+
+	.remaily-palette__item .remaily-icon:last-child svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	&.is-open .remaily-palette__item .remaily-icon:last-child svg {
+		transform: rotate(180deg);
+	}
+}
+
+.remaily-save__menu.remaily-more__menu {
+	right: auto;
+	left: 0;
+	width: 280px;
+
+	.is-end & {
+		right: 0;
+		left: auto;
+	}
+
+	> button {
+		grid-template-columns: auto 1fr;
+		align-items: start;
+
+		> .remaily-icon svg {
+			width: 16px;
+			height: 16px;
+			margin-top: 1px;
+			color: var(--re-muted);
+		}
+	}
+}
+
+.remaily-save__text {
+	display: grid;
+	gap: 2px;
+
+	strong {
+		font-size: 13px;
+		font-weight: var(--re-semibold);
+		color: var(--re-text);
+		transition: color .15s;
+	}
+
+	span {
+		font-size: 12px;
+		line-height: 1.4;
+		color: var(--re-muted);
+	}
+}
+
+.remaily-save__check {
+	color: var(--re-accent);
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+// Controls
+
+.remaily-field-row {
+	display: grid;
+	gap: 7px;
+
+	&.is-inline {
+		gap: 4px;
+	}
+}
+
+.remaily-field-row__head {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	min-width: 0;
+}
+
+.remaily-field-row__label {
+	font-size: 13px;
+	font-weight: var(--re-semibold);
+	color: var(--re-text-2);
+}
+
+// Shown while the field is hovered or its tip is open
+.remaily-field-row__info {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	padding: 0;
+	font: italic 11px/1 Georgia, serif;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: transparent;
+	border: 1px solid var(--re-border-strong);
+	border-radius: 50%;
+	opacity: 0;
+	transition: opacity .15s, color .15s, border-color .15s;
+
+	.remaily-field-row:hover &,
+	&:focus-visible,
+	&.is-active {
+		opacity: 1;
+	}
+
+	&:hover,
+	&.is-active {
+		color: var(--re-accent);
+		border-color: var(--re-accent);
+	}
+}
+
+// Beside a checkbox: its tip under the label, clear of the box
+.remaily-field-row.is-inline .remaily-field-row__help {
+	margin: 6px 0 4px 28px;
+}
+
+.remaily-field-row__help {
+	margin: -2px 0 0;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--re-muted);
+}
+
+.remaily-editor .remaily-input {
+	width: 100%;
+	min-height: 40px;
+	padding: 8px 12px;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--re-text);
+	background: #fff;
+	border: 1px solid var(--re-input-border);
+	border-radius: 4px;
+	box-shadow: none;
+
+	&:focus {
+		border-color: var(--re-accent);
+		outline: none;
+		box-shadow: 0 0 0 1px var(--re-accent);
+	}
+
+	&::placeholder {
+		color: #8c8f94;
+	}
+
+	&.is-mono {
+		font-family: var(--re-mono);
+		font-size: 13px;
+	}
+}
+
+.remaily-editor textarea.remaily-input {
+	resize: vertical;
+}
+
+.remaily-editor .remaily-select {
+	max-width: none;
+	padding-right: 32px;
+	background-position: right 10px top 55%;
+}
+
+.remaily-check {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	font-size: 14px;
+	font-weight: var(--re-medium);
+	color: var(--re-text);
+	cursor: pointer;
+
+	input[type="checkbox"] {
+		width: 18px;
+		height: 18px;
+		margin: 0;
+		border-color: var(--re-input-border);
+		border-radius: 4px;
+
+		&:checked {
+			background: var(--re-accent);
+			border-color: var(--re-accent);
+
+			&::before {
+				filter: brightness(0) invert(1);
+			}
+		}
+	}
+
+	// Set in wp-config.php
+	&:has(input:disabled) {
+		cursor: default;
+		opacity: .6;
+	}
+}
+
+// A few options as radios, one a line (or side by side: inline), as on the Settings page (.vlt-settings-page__radios): WordPress's own radio,
+// the words beside it in the regular weight
+.remaily-radios {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+
+	.remaily-check {
+		gap: 8px;
+		font-weight: var(--re-regular, 400);
+	}
+
+	input[type="radio"] {
+		margin: 0;
+	}
+
+	// 'inline': side by side while they fit
+	&.is-inline {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 8px 20px;
+	}
+}
+
+// A message with tags to click in (parts/message.js)
+.remaily-message__row {
+	display: grid;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.remaily-message__title {
+	font-size: 12px;
+	font-weight: var(--re-semibold);
+	color: var(--re-muted);
+}
+
+.remaily-message__row .remaily-chip {
+	cursor: pointer;
+}
+
+// A button of an add-on's tab and its answer (parts/action.js)
+.remaily-action {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+	align-items: center;
+}
+
+.remaily-action__answer {
+	margin: 0;
+	font-size: 13px;
+
+	&.is-ok {
+		color: var(--re-success, #00a32a);
+	}
+
+	&.is-error {
+		color: var(--re-danger, #d63638);
+	}
+}
+
+// Tabs other than Form
+
+.remaily-panel {
+	display: grid;
+	gap: 18px;
+	padding: 24px;
+	margin-top: 22px;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: var(--re-radius);
+}
+
+.remaily-panel__title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: var(--re-bold);
+	letter-spacing: -.01em;
+}
+
+// A service's logo before its name (Brevo)
+.remaily-panel__title.has-logo {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.remaily-panel__logo {
+	display: block;
+	flex: none;
+	width: 24px;
+	height: 24px;
+
+	svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+}
+
+.remaily-panel__intro {
+	margin: -8px 0 0;
+	color: var(--re-muted);
+}
+
+.remaily-panel__grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 18px;
+}
+
+.remaily-mail {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 22px;
+	align-items: start;
+}
+
+.remaily-mail__tags {
+	position: sticky;
+	top: 54px;
+	padding: 20px;
+	margin-top: 22px;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: var(--re-radius);
+
+	h3 {
+		margin: 0 0 4px;
+		font-size: 15px;
+		font-weight: var(--re-bold);
+	}
+
+	h4 {
+		@include group-title;
+
+		margin: 18px 0 8px;
+	}
+
+	p {
+		margin: 0 0 12px;
+		font-size: 12px;
+		color: var(--re-muted);
+	}
+}
+
+.remaily-mail__hint {
+	margin-top: 18px !important;
+}
+
+.remaily-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.remaily-tag {
+	padding: 3px 7px;
+	font-family: var(--re-mono);
+	font-size: 11px;
+	color: var(--re-text-2);
+	cursor: pointer;
+	background: var(--re-bg);
+	border: 1px solid var(--re-border);
+	border-radius: 3px;
+
+	&.is-field {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+		border-color: rgba(27, 42, 255, .25);
+	}
+
+	&:hover {
+		border-color: var(--re-accent);
+	}
+}
+
+// Choices with a picture (Advanced → Captcha)
+// The countries a field offers: chips of those picked, a search that adds more
+.remaily-countries {
+	display: grid;
+	// One column no wider than the sidebar, whatever the chips hold
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+}
+
+.remaily-countries__picked {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.remaily-countries__chip {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	// A long name (an Envato item's title) stays on one line, cut short; the whole name is its title
+	min-width: 0;
+	max-width: 100%;
+	min-height: 28px;
+	padding: 2px 4px 2px 10px;
+	margin: 0;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-text);
+	background: var(--re-accent-soft);
+	border-radius: 999px;
+
+	button {
+		flex-shrink: 0;
+		display: inline-grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		padding: 0;
+		color: var(--re-muted);
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 50%;
+
+		&:hover,
+		&:focus-visible {
+			color: var(--re-danger);
+			background: #fff;
+		}
+	}
+
+	svg {
+		width: 12px;
+		height: 12px;
+	}
+}
+
+.remaily-countries__name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.remaily-countries__search {
+	position: relative;
+}
+
+// A list of options under an input (ChipsControl, Suggest)
+.remaily-listbox {
+	position: absolute;
+	top: calc(100% + 4px);
+	max-height: 260px;
+	padding: 4px;
+	margin: 0;
+	list-style: none;
+	background: #fff;
+	border: 1px solid var(--re-border-strong);
+	border-radius: var(--re-radius);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+	overflow: auto;
+	z-index: 20;
+	inset-inline: 0;
+
+	li {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		padding: 7px 10px;
+		margin: 0;
+		font-size: 13px;
+		color: var(--re-text);
+		cursor: pointer;
+		border-radius: 4px;
+
+		&.is-active {
+			background: var(--re-accent-soft);
+		}
+	}
+}
+
+// A text input with suggestions (Suggest): the chips' list under it, a caret as a select's
+.remaily-suggest {
+	position: relative;
+	min-width: 0;
+
+	.remaily-input {
+		width: 100%;
+		padding-inline-end: 32px;
+	}
+
+	// Opened over the input: too little room under it
+	.remaily-listbox.is-up {
+		top: auto;
+		bottom: calc(100% + 4px);
+	}
+
+	.remaily-listbox li {
+		justify-content: space-between;
+
+		&.is-current {
+			font-weight: var(--re-medium);
+		}
+
+		code {
+			padding: 0;
+			font-size: 11px;
+			color: var(--re-muted);
+			background: none;
+		}
+	}
+}
+
+.remaily-suggest__name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.remaily-suggest__caret {
+	position: absolute;
+	top: 50%;
+	display: flex;
+	color: var(--re-muted);
+	pointer-events: none;
+	transform: translateY(-50%);
+	inset-inline-end: 10px;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+.remaily-countries__clear {
+	justify-self: start;
+	padding: 0;
+	font-size: 12px;
+	color: var(--re-muted);
+	text-decoration: underline;
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	&:hover {
+		color: var(--re-danger);
+	}
+}
+
+.remaily-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.remaily-pick {
+	display: inline-flex;
+	gap: 10px;
+	font: inherit;
+	cursor: pointer;
+	align-items: center;
+	min-height: 48px;
+	padding: 8px 16px 8px 10px;
+	font-weight: var(--re-semibold);
+	color: var(--re-text);
+	background: #fff;
+	border: 1px solid var(--re-border-strong);
+	border-radius: var(--re-radius);
+	opacity: .5;
+
+	&:hover {
+		opacity: .8;
+	}
+
+	// Runs on this form
+	&.is-on {
+		border-color: var(--re-accent);
+		box-shadow: 0 0 0 1px var(--re-accent);
+		opacity: 1;
+	}
+}
+
+.remaily-pick__logo {
+	display: block;
+	width: 28px;
+	height: 28px;
+
+	svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+}
+
+// Footer
+
+// The footer closes the card above it, as the settings page's save bar does
+.remaily-workspace,
+.remaily-sheet {
+	border-bottom: 0;
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.remaily-sheet {
+	margin-top: 22px;
+	// Clips the corners without stopping the sticky tags list
+	overflow: clip;
+
+	.remaily-panel {
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.remaily-panel + .remaily-panel {
+		border-top: 1px solid var(--re-border);
+	}
+
+	.remaily-mail {
+		gap: 0;
+	}
+
+	.remaily-mail__tags {
+		align-self: stretch;
+		margin: 0;
+		border: 0;
+		border-left: 1px solid var(--re-border);
+		border-radius: 0;
+	}
+}
+
+.remaily-foot {
+	position: sticky;
+	bottom: -1px;
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 14px 24px;
+	background: var(--re-bg);
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+	z-index: 5;
+
+	// Stuck to the bottom of the window: square, over the content
+	&.is-stuck {
+		border-bottom-right-radius: 0;
+		border-bottom-left-radius: 0;
+		box-shadow: 0 -4px 12px rgba(0, 0, 0, .05);
+	}
+}
+
+.remaily-foot__hint {
+	display: flex;
+	flex: 1;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+	margin: 0;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-text-2);
+
+	svg {
+		flex: none;
+		width: 14px;
+		height: 14px;
+	}
+}
+
+// The hint gives way, not these
+.remaily-foot__actions {
+	display: flex;
+	flex: none;
+	gap: 24px;
+	align-items: center;
+}
+
+.remaily-foot__trash {
+	min-height: 40px;
+	padding: 0 16px;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: var(--re-button);
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+
+	&:hover {
+		color: var(--re-danger);
+	}
+}
+
+// Describe: its button at the right of the tabs, its dialog
+.remaily-head__ai {
+	display: flex;
+	flex-wrap: wrap;
+	// The same gap as between Copy Shortcode and Save
+	gap: 10px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-left: auto;
+
+	.remaily-button:not(.is-dark) .remaily-icon {
+		color: var(--re-accent);
+	}
+}
+
+.remaily-dialog {
+	position: fixed;
+	display: grid;
+	place-items: center;
+	padding: 24px;
+	background: rgba(29, 35, 39, .5);
+	z-index: 100000;
+	inset: 0;
+}
+
+.remaily-dialog__box {
+	display: grid;
+	gap: 18px;
+	width: min(560px, 100%);
+	padding: 24px;
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 24px 64px rgba(29, 35, 39, .3);
+}
+
+.remaily-dialog__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+
+	h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: var(--re-bold);
+	}
+}
+
+.remaily-dialog__close {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+
+	&:hover {
+		background: var(--re-bg);
+	}
+}
+
+.remaily-dialog__actions {
+	display: flex;
+	gap: 10px;
+	justify-content: flex-end;
+}
+
+.remaily-dialog__error {
+	margin: 0;
+	color: var(--re-danger);
+}
+
+.remaily-dialog__note {
+	margin: 0;
+	line-height: 1.6;
+	color: var(--re-text-2);
+}
+
+// Context menu, notices
+
+.remaily-menu {
+	position: fixed;
+	display: grid;
+	min-width: 200px;
+	padding: 4px;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: var(--re-radius);
+	box-shadow: 0 12px 32px rgba(29, 35, 39, .14);
+	z-index: 100000;
+
+	button {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		padding: 8px 10px;
+		font-size: 13px;
+		color: var(--re-text);
+		text-align: start;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 4px;
+
+		&:hover,
+		&:focus-visible {
+			color: var(--re-accent);
+			background: var(--re-accent-soft);
+			outline: none;
+		}
+	}
+
+	kbd {
+		padding: 0;
+		margin-left: auto;
+		font-size: 11px;
+		color: var(--re-muted);
+		background: none;
+	}
+}
+
+.remaily-visual {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: 6px;
+	overflow: clip;
+}
+
+// Preview: a large popup, the frame filling it
+.remaily-dialog.is-preview .remaily-dialog__box {
+	grid-template-rows: auto minmax(0, 1fr);
+	width: min(1200px, 100%);
+	height: min(900px, calc(100vh - 48px));
+	padding: 18px 20px 20px;
+
+	h2 span {
+		display: block;
+		margin-top: 2px;
+		font-size: 13px;
+		font-weight: 400;
+		color: var(--re-text-2);
+	}
+}
+
+// A tint over the reloading view with the loader near its top; the first load has it in the middle of the
+// empty frame
+.remaily-visual__loading {
+	position: absolute;
+	display: flex;
+	justify-content: center;
+	background: rgba(240, 240, 241, .6);
+	z-index: 1;
+	inset: 0;
+
+	.remaily-loader {
+		position: sticky;
+		top: 120px;
+		margin-top: 100px;
+	}
+
+	.is-first > & {
+		align-items: center;
+		background: #fff;
+
+		.remaily-loader {
+			margin: 0;
+		}
+	}
+}
+
+.remaily-visual.is-loading:not(.is-first) .remaily-visual__frame {
+	opacity: .35;
+	transition: opacity .15s;
+}
+
+// Loader (loader.js): the logo's square breathes, its letters fade in turn
+.remaily-loader {
+	position: relative;
+	display: inline-block;
+	width: 44px;
+	height: 44px;
+	// logo.webp's gradient
+	background: linear-gradient(90deg, #2128f0 0%, #676ef6 50%, #aab6fd 87%, #d6d6fe 100%);
+	border-radius: 9px;
+	// Drawn once into the layer; a filter would be recomputed every frame
+	box-shadow: 0 6px 16px rgba(35, 42, 240, .18);
+	will-change: transform;
+	animation: remaily-loader-breathe 1.4s ease-in-out infinite;
+
+	svg {
+		position: absolute;
+		width: 100%;
+		height: 100%;
+		will-change: opacity;
+		animation: remaily-loader-glyph 1.2s ease-in-out infinite both;
+		inset: 0;
+
+		&:nth-child(2) {
+			animation-delay: .15s;
+		}
+
+		&:nth-child(3) {
+			animation-delay: .3s;
+		}
+	}
+}
+
+@keyframes remaily-loader-breathe {
+	50% {
+		transform: scale(.92);
+	}
+}
+
+@keyframes remaily-loader-glyph {
+	0%,
+	100% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: .35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.remaily-loader,
+	.remaily-loader svg {
+		will-change: auto;
+		animation: none;
+	}
+}
+
+.remaily-visual__frame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.remaily-notice {
+	position: fixed;
+	bottom: 88px;
+	left: 50%;
+	padding: 10px 16px;
+	font-size: 13px;
+	font-weight: var(--re-semibold);
+	color: #fff;
+	background: #1d2327;
+	border-radius: var(--re-radius);
+	box-shadow: 0 8px 24px rgba(29, 35, 39, .2);
+	transform: translateX(-50%);
+	z-index: 100001;
+
+	&.is-error {
+		background: var(--re-danger);
+	}
+}
+
+.remaily-editor-loading {
+	color: #646970;
+}
+
+// Narrow screens: the sidebar under the editor
+
+@media (max-width: 1280px) {
+	.remaily-workspace__body {
+		grid-template-columns: minmax(0, 1fr) 320px;
+	}
+
+	.remaily-mail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	// Under the mails: their padding, a line between
+	.remaily-sheet .remaily-mail__tags {
+		position: static;
+		padding: 24px;
+		border-top: 1px solid var(--re-border);
+		border-left: 0;
+	}
+}
+
+@media (max-width: 960px) {
+	.remaily-head {
+		grid-template-columns: 1fr;
+	}
+
+	.remaily-head__actions {
+		padding-top: 0;
+	}
+
+	.remaily-workspace__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.remaily-workspace__side {
+		border-top: 1px solid var(--re-border);
+		border-left: 0;
+	}
+
+	// The settings under the editor: nothing to keep in sight beside them
+	.remaily-code {
+		position: static;
+	}
+
+
+	.remaily-palette {
+		flex-direction: column;
+	}
+
+	.remaily-panel__grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+// Phones and small tablets (WordPress's own mobile admin): everything wraps, nothing scrolls sideways
+
+@media (max-width: 782px) {
+	// WordPress pads the content 10px on the left only: the same air on the right
+	.remaily-editor-wrap {
+		margin: 0 10px 0 0;
+	}
+
+	.remaily-head__brand {
+		gap: 14px;
+		padding: 16px;
+	}
+
+	.remaily-logo {
+		width: 40px;
+		height: 40px;
+	}
+
+	.remaily-head__title,
+	.remaily-editor .remaily-head__title-input {
+		font-size: 19px;
+	}
+
+	.remaily-editor .remaily-head__title-input,
+	.remaily-editor .remaily-head__description {
+		min-width: 0;
+	}
+
+	.remaily-head__actions {
+		flex-wrap: wrap;
+		padding: 0 16px 16px;
+	}
+
+	.remaily-head__tabs {
+		flex-wrap: wrap;
+		gap: 4px 20px;
+		padding: 10px 16px;
+	}
+
+	// A row of its own, the buttons sharing it
+	.remaily-head__ai {
+		flex-basis: 100%;
+		margin: 6px 0 4px;
+
+		.remaily-button {
+			flex: 1 1 auto;
+		}
+	}
+
+	.remaily-head__actions > .remaily-button,
+	.remaily-head__actions .remaily-save,
+	.remaily-head__actions .remaily-save > .remaily-button {
+		flex: 1 1 auto;
+	}
+
+	.remaily-workspace__bar {
+		flex-wrap: wrap;
+	}
+
+	.remaily-workspace__code {
+		white-space: nowrap;
+	}
+
+	.remaily-workspace__tools {
+		flex-wrap: wrap;
+		width: 100%;
+		margin-left: 0;
+	}
+
+	// The hint is about dragging and right-clicking: no use on a touch screen
+	.remaily-foot {
+		padding: 12px 16px;
+	}
+
+	.remaily-foot__hint {
+		display: none;
+	}
+
+	.remaily-foot__actions {
+		justify-content: space-between;
+		width: 100%;
+	}
+}
+
+// Keyboard shortcuts under the field list (shortcuts.js): one compact column
+.remaily-shortcuts {
+	padding-top: 8px;
+
+	h3 {
+		@include group-title;
+	}
+
+	dl {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+	}
+
+	dl > div {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		justify-content: space-between;
+		min-width: 0;
+	}
+
+	dt {
+		font-size: 12px;
+		color: var(--re-text-2);
+	}
+
+	dd {
+		flex: none;
+		margin: 0;
+	}
+
+	kbd {
+		padding: 1px 6px;
+		font-family: inherit;
+		font-size: 11px;
+		line-height: 18px;
+		color: var(--re-muted);
+		background: var(--re-bg);
+		border-radius: 4px;
+		transition: color .15s, background-color .15s;
+	}
+
+	// The row under the pointer: its keys light up
+	dl > div:hover {
+		dt {
+			color: var(--re-text);
+		}
+
+		kbd {
+			color: var(--re-accent);
+			background: var(--re-accent-soft);
+		}
+	}
+}
+
+// The code's bar sized by the code's own width (the admin menu takes from the window's): the shortcode goes first (the
+// header has Copy shortcode), then the tools take a row of their own under the tabs
+.remaily-workspace {
+	container: workspace / inline-size;
+}
+
+@container workspace (max-width: 1100px) {
+	.remaily-workspace__code {
+		display: none;
+	}
+}
+
+@container workspace (max-width: 900px) {
+	.remaily-workspace__bar {
+		padding-bottom: 0;
+		row-gap: 0;
+	}
+
+	.remaily-workspace__tools {
+		justify-content: flex-start;
+		width: calc(100% + 24px);
+		padding: 9px 12px;
+		margin: 8px -12px 0;
+		border-top: 1px solid var(--re-border);
+	}
+}
+
+// The hint under the code needs room; on smaller screens the buttons have the row
+@media (max-width: 1280px) {
+	.remaily-foot {
+		justify-content: flex-end;
+	}
+
+	.remaily-foot__hint {
+		display: none;
+	}
+}
+
+// An add-on's tab while its license isn't active (AddonTab)
+.remaily-readonly {
+	margin: 0 0 20px;
+	padding: 12px 16px;
+	border-radius: var(--re-radius);
+	background: #fcf9e8;
+	color: var(--re-text-2);
+}
+
+.remaily-readonly__body {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	opacity: .65;
+}
+
+// A tab drawn from a Controls tree (tree.js): sections in the panel, rows side by side, notices
+.remaily-tree__section {
+	display: flex;
+	flex-direction: column;
+	gap: inherit;
+	padding-top: 20px;
+	border-top: 1px solid var(--re-border);
+}
+
+.remaily-tree__title {
+	margin: 0;
+	font-size: 15px;
+	font-weight: var(--re-semibold);
+}
+
+.remaily-tree__row {
+	display: grid;
+	grid-template-columns: repeat(var(--remaily-columns, 2), minmax(0, 1fr));
+	gap: 16px;
+
+	@container workspace (max-width: 600px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.remaily-tree__divider {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--re-border);
+}
+
+.remaily-tree__notice {
+	margin: 0;
+	padding: 12px 16px;
+	border-radius: var(--re-radius);
+	background: var(--re-accent-soft);
+	color: var(--re-text-2);
+
+	&.is-warning {
+		background: #fcf9e8;
+	}
+
+	&.is-danger {
+		background: #fcf0f1;
+		color: var(--re-danger);
+	}
+
+	&.is-success {
+		background: #edfaef;
+	}
+}
+
+// The fields on the CSS and JavaScript tabs: still there, but they go into the markup only
+.remaily-palette.is-off {
+	opacity: .45;
+	pointer-events: none;
+	user-select: none;
+}
+
+// Pairs (tree.js MapControl): a name, the value it takes, remove
+.remaily-map {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+}
+
+.remaily-map__row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	width: 100%;
+}
+
+.remaily-map__arrow {
+	color: var(--re-muted);
+}
+
+.remaily-map__remove {
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	font-size: 18px;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--re-radius);
+
+	&:hover {
+		color: var(--re-danger);
+		background: var(--re-bg);
+	}
+}
