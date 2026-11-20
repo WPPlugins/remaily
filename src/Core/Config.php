@@ -19,7 +19,7 @@ if ( !defined( 'ABSPATH' ) ) {
 class Config {
 	const META = '_remaily_config';
 
-	const VERSION = 1;
+	const VERSION = 2;
 
 	const OPERATORS = [ 'is', 'is_not', 'contains', 'not_contains', 'empty', 'not_empty', 'gt', 'lt' ];
 
@@ -42,6 +42,8 @@ class Config {
 				'redirect'         => '',
 				// The success message fades out after a few seconds (form.js)
 				'hide_success'     => false,
+				// What the visitor types is kept in their browser until the form is sent (draft.js)
+				'keep_draft'       => false,
 				'class'            => '',
 				// Browser autofill of the fields
 				'autocomplete'     => true,
@@ -84,15 +86,12 @@ class Config {
 	}
 
 	/**
-	 * An address on the site's own domain, the one mail servers accept as sender
+	 * The address forms send from: the SMTP plugin's sender, or one on the site's own domain
 	 *
 	 * @return string
 	 */
 	public static function from_address() {
-		$host = (string) wp_parse_url( network_home_url(), PHP_URL_HOST );
-		$host = preg_replace( '/^www\./', '', $host );
-
-		return 'wordpress@' . ( $host ?: 'localhost' );
+		return \VLT\Remaily\Mail\Smtp::from() ?: \VLT\Remaily\Mail\Smtp::wp_default();
 	}
 
 	/**
@@ -162,8 +161,23 @@ class Config {
 	public static function upgrade( array $config ) {
 		$version = (int) ( $config['version'] ?? self::VERSION );
 
-		// [ version => callable ]: none yet
-		$steps = [];
+		// [ version => callable ]
+		$steps = [
+			// 2 (Re:Maily 1.0.1): "Fill from" becomes a {token} in the default value, the old default after its |
+			2 => static function ( array $config ) {
+				foreach ( (array) ( $config['fields'] ?? [] ) as $name => $field ) {
+					if ( is_array( $field ) && !empty( $field['default_from'] ) && is_string( $field['default_from'] ) ) {
+						$default = is_array( $field['default'] ?? '' ) ? implode( ', ', $field['default'] ) : (string) ( $field['default'] ?? '' );
+
+						$config['fields'][ $name ]['default'] = \VLT\Remaily\Front\Defaults::token( $field['default_from'], (string) ( $field['default_key'] ?? '' ), $default );
+					}
+
+					unset( $config['fields'][ $name ]['default_from'], $config['fields'][ $name ]['default_key'] );
+				}
+
+				return $config;
+			},
+		];
 
 		foreach ( (array) apply_filters( 'remaily_config_upgrades', $steps ) as $step_version => $step ) {
 			if ( $step_version > $version && is_callable( $step ) ) {
@@ -248,6 +262,7 @@ class Config {
 			'store_entries'    => !empty( $settings['store_entries'] ),
 			'redirect'         => esc_url_raw( (string) $settings['redirect'] ),
 			'hide_success'     => !empty( $settings['hide_success'] ),
+			'keep_draft'       => !empty( $settings['keep_draft'] ),
 			'class'            => implode( ' ', array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) $settings['class'], -1, PREG_SPLIT_NO_EMPTY ) ) ),
 			'autocomplete'     => !empty( $settings['autocomplete'] ),
 			'demo'             => !empty( $settings['demo'] ),
@@ -320,11 +335,19 @@ class Config {
 			'match'  => 'any' === ( $group['match'] ?? '' ) ? 'any' : 'all',
 			'rules'  => $rules,
 			// Visitors add rows of it: min rows to start with and keep, max ones (0 = up to Repeater::LIMIT)
-			'repeat' => !empty( $group['repeat'] ),
+			'repeat' => !empty( $group['repeat'] ) && empty( $group['step'] ),
 			'min'    => $max ? min( absint( $group['min'] ?? 1 ), $max ) : min( absint( $group['min'] ?? 1 ), Repeater::LIMIT ),
 			'max'    => $max,
 			'add'    => sanitize_text_field( (string) ( $group['add'] ?? '' ) ),
 			'remove' => sanitize_text_field( (string) ( $group['remove'] ?? '' ) ),
+			// A page of the form (Front\Steps), with its own Next and Back words ('' = the form's messages)
+			'step'   => !empty( $group['step'] ),
+			// What visitors call it, for {title}, {prev_title} and {next_title} in its words
+			'title'  => sanitize_text_field( (string) ( $group['title'] ?? '' ) ),
+			'next'   => sanitize_text_field( (string) ( $group['next'] ?? '' ) ),
+			'back'   => sanitize_text_field( (string) ( $group['back'] ?? '' ) ),
+			// Its "Step {current} of {total}" ('' = the form's message)
+			'progress' => sanitize_text_field( (string) ( $group['progress'] ?? '' ) ),
 		];
 	}
 

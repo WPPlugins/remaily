@@ -1,0 +1,92 @@
+@use "variables" as *;
+
+// The admin's own controls, the same on the Settings page and in the form editor: a checkbox and a text input
+
+// A checkbox with its own centred check mark: WordPress's (::before) is sized for its 16px box, and since 7.2 an
+// image that slips out of a bigger one
+@mixin checkbox {
+	width: 18px;
+	min-width: 18px;
+	height: 18px;
+	margin: 0;
+	background: #fff;
+	border: 1px solid #8c8f94;
+	border-radius: $radius-sm;
+	box-shadow: none;
+	transition: background-color .15s, border-color .15s, box-shadow .15s;
+
+	&::before,
+	&:checked::before {
+		content: none;
+	}
+
+	&:hover:not(:disabled) {
+		border-color: #1d2327;
+	}
+
+	&:focus {
+		outline: none;
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		box-shadow: 0 0 0 3px rgba($brand, .14);
+	}
+
+	&:checked {
+		background: $brand url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px no-repeat;
+		border-color: $brand;
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: .6;
+	}
+}
+
+// A radio button: the checkbox's size and frame, round; picked, the brand with a white dot
+@mixin radio {
+	@include checkbox;
+
+	appearance: none;
+	border-radius: 50%;
+
+	&:checked {
+		background: radial-gradient(circle, #fff 0 3px, $brand 3.5px);
+		border-color: $brand;
+	}
+}
+
+// A text input, select or textarea: its look (the size and padding stay with each screen)
+@mixin text-input {
+	font-family: $font;
+	font-size: 14px;
+	font-weight: 400;
+	color: #1d2327;
+	background-color: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: $radius;
+	outline: none;
+	box-shadow: none;
+	transition: border-color .2s $ease, box-shadow .2s $ease;
+
+	&:hover {
+		border-color: #8c8f94;
+	}
+
+	&:focus {
+		border-color: #1d2327;
+		outline: none;
+		box-shadow: 0 0 0 3px rgba($brand, .14);
+	}
+
+	&::placeholder {
+		color: #8c8f94;
+	}
+
+	// Keys, codes, slugs
+	&.is-mono {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 13px;
+	}
+}

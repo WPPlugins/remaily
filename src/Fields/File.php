@@ -28,6 +28,11 @@ class File extends Field {
 		return __( 'File', 'remaily' );
 	}
 
+	// Left out of the form's draft: a file input can't be filled again
+	public function drafts() {
+		return false;
+	}
+
 	public function tip() {
 		return __( 'Lets visitors attach files. Put [your_file] in the mail\'s Attachments to get them by mail.', 'remaily' );
 	}

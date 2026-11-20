@@ -7,7 +7,8 @@ if ( !defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The form post type: the template in post_content, the rest in _remaily_config
+ * The form post type: the template in post_content, the rest in _remaily_config. Both are in WordPress's revisions
+ * (the last 10, or fewer if the site keeps fewer), listed and restored in the editor's History (Forms\Revisions)
  */
 class PostType {
 	const NAME = 'remaily_form';
@@ -39,5 +40,17 @@ class PostType {
 			'map_meta_cap'    => true,
 			'supports'        => [ 'title', 'editor', 'revisions' ],
 		] );
+
+		// The settings go into each revision and come back with it (WordPress 6.4+)
+		register_post_meta( self::NAME, Config::META, [
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => false,
+			'revisions_enabled' => true,
+			'auth_callback'     => static fn( $allowed, $key, $post_id ) => current_user_can( 'edit_post', $post_id ),
+		] );
+
+		// Enough to undo a bad save, not a pile: a site that keeps fewer, or none, has its way
+		add_filter( 'wp_' . self::NAME . '_revisions_to_keep', static fn( $keep ) => 0 === (int) $keep ? 0 : ( (int) $keep < 0 || (int) $keep > 10 ? 10 : (int) $keep ), 5 );
 	}
 }

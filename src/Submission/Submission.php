@@ -126,6 +126,25 @@ class Submission {
 	}
 
 	/**
+	 * A submission saved before, to mail it again: its values and hidden groups as they were, nothing read or checked
+	 *
+	 * @param Form  $form          Form
+	 * @param array $posted        Clean values
+	 * @param array $hidden_groups Groups its conditions hid
+	 * @param array $meta          The visit (ip, url, time…)
+	 *
+	 * @return self
+	 */
+	public static function restore( Form $form, array $posted, array $hidden_groups, array $meta ) {
+		$submission                = new self( $form, [], [], $meta );
+		$submission->posted        = $posted;
+		$submission->hidden_groups = array_values( array_map( 'strval', $hidden_groups ) );
+		$submission->status        = 'failed';
+
+		return $submission;
+	}
+
+	/**
 	 * Run it
 	 *
 	 * @return array [ 'status', 'message', 'invalid' => [ name => message ], 'data', 'posted' ]

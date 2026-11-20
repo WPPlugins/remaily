@@ -89,7 +89,7 @@ class Country extends Select {
 		return [
 			'countries'         => [ 'type' => 'countries', 'label' => __( 'Only these countries', 'remaily' ), 'help' => __( 'The list shows them in the order you pick them. None picked: every country, by name. Save the form to use new ones in conditions.', 'remaily' ) ],
 			'countries_exclude' => [ 'type' => 'countries', 'label' => __( 'Leave out', 'remaily' ), 'help' => __( 'Countries taken off the list. On their own: every country but these.', 'remaily' ) ],
-			'default'           => [ 'type' => 'select', 'label' => __( 'Picked first', 'remaily' ), 'options' => [ '' => __( 'None', 'remaily' ) ] + array_map( static fn( $country ) => $country['name'], Countries::all() ), 'help' => __( 'The country the list opens on. Fill from can still set it from the visit.', 'remaily' ) ],
+			'default'           => [ 'type' => 'select', 'label' => __( 'Picked first', 'remaily' ), 'options' => [ '' => __( 'None', 'remaily' ) ] + array_map( static fn( $country ) => $country['name'], Countries::all() ), 'help' => __( 'The country the list opens on.', 'remaily' ) ],
 		] + $schema + [
 			'flags'             => [ 'type' => 'toggle', 'label' => __( 'Flags', 'remaily' ), 'help' => __( 'A flag before each name. Mails and entries keep the name alone. Windows shows the country\'s letters instead.', 'remaily' ) ],
 		];

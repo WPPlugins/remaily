@@ -72,6 +72,9 @@ class Mailer {
 			$components['headers'] = array_values( array_filter( $components['headers'], static fn( $header ) => !preg_match( '/^(cc|bcc)\s*:/i', $header ) ) );
 		}
 
+		// WordPress's default sender, set before an SMTP plugin was: its own sender, which the mail service accepts
+		$components['from'] = Smtp::sender( $components['from'] );
+
 		$components = (array) apply_filters( 'remaily_mail', $components, $which, $submission );
 
 		if ( '' === $components['to'] ) {

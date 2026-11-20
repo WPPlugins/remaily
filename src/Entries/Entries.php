@@ -108,6 +108,7 @@ class Entries {
 			__( 'When you send a message with a contact form on this site, we receive what you enter in it, such as your name, email address and message, and any file you attach.', 'remaily' ),
 			__( 'The message is emailed to us and may be saved on this site so we can answer it. With it we may keep the page you sent it from, the campaign that brought you to the site (UTM tags), your browser and your IP address, which is usually shortened. Saved messages are deleted after a set time or when you ask us to.', 'remaily' ),
 			__( 'To stop spam, the form may check your message with a service such as Akismet, or show a check from Cloudflare Turnstile, hCaptcha or Google reCAPTCHA, which then receive data about your visit under their own privacy policies.', 'remaily' ),
+			__( 'The text of your message may also be read by an AI service connected to this site, to check it for spam, sum it up or help us draft our answer. Files, payments and data about your visit are not sent to it.', 'remaily' ),
 			__( 'You can ask for a copy of the messages you sent us, or for them to be deleted.', 'remaily' ),
 		];
 
@@ -308,6 +309,16 @@ class Entries {
 		if ( delete_post_meta( $id, '_remaily_unread' ) ) {
 			wp_cache_delete( 'unread', 'remaily' );
 		}
+	}
+
+	/**
+	 * Mark an entry unread again
+	 *
+	 * @param int $id Entry ID
+	 */
+	public static function mark_unread( $id ) {
+		update_post_meta( $id, '_remaily_unread', 1 );
+		wp_cache_delete( 'unread', 'remaily' );
 	}
 
 	/**

@@ -63,33 +63,130 @@ export const Text = ({ label, help, value, onChange, ...rest }) => {
  * A text with values to put in it ({count}, {value}): chips under the input add one where the cursor is.
  * tokens is { '{count}': label }; note is a line under the chips (a value that stays empty, say)
  */
-export const FormatControl = ({ label, help, value, onChange, tokens, note }) => {
+/**
+ * A text with values to put in ({count}, {next_title}…): the field alone, its values in a menu of the { } button at
+ * its end, or as { is typed; picked with the mouse or the arrows and Enter, put in at the cursor
+ */
+export const FormatControl = ({ label, help, value, onChange, tokens, note, placeholder }) => {
 	const id = useId('format');
 	const input = useRef(null);
+	const [open, setOpen] = useState(false);
+	const [active, setActive] = useState(0);
+	const list = Object.entries(tokens || {});
+	// Typed { before the cursor: it becomes the value picked
+	const typed = useRef(false);
+
 	const add = (token) => {
 		const el = input.current;
 		const text = value ?? '';
-		const from = el?.selectionStart ?? text.length;
+		let from = el?.selectionStart ?? text.length;
 		const to = el?.selectionEnd ?? text.length;
 
+		if (typed.current && text[from - 1] === '{') {
+			from--;
+		}
+
+		typed.current = false;
+		setOpen(false);
 		onChange(text.slice(0, from) + token + text.slice(to));
+		// A named one ({get:your_name}): its name picked, so typing another replaces it; else the cursor after it
+		const named = token.match(/^(\{[a-z_]+:)([^}|]+)\}$/);
+		const start = named ? from + named[1].length : from + token.length;
+		const end = named ? start + named[2].length : start;
+
 		// After React has put the new value in
 		requestAnimationFrame(() => {
 			el?.focus();
-			el?.setSelectionRange(from + token.length, from + token.length);
+			el?.setSelectionRange(start, end);
 		});
+	};
+
+	const keys = (e) => {
+		if (!open) {
+			return;
+		}
+
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length);
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			add(list[active][0]);
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			typed.current = false;
+			setOpen(false);
+		}
 	};
 
 	return (
 		<Field label={label} help={help} id={id}>
-			<input ref={input} id={id} className="remaily-input" type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-			<div className="remaily-info-chips is-under">
-				{Object.entries(tokens || {}).map(([token, name]) => (
-					<button type="button" key={token} className="remaily-chip is-info" onMouseDown={(e) => e.preventDefault()} onClick={() => add(token)}>
-						<Icon name="plus" />
-						<span className="remaily-chip__name">{name}</span>
+			<div className="remaily-format">
+				<input
+					ref={input}
+					id={id}
+					className="remaily-input"
+					type="text"
+					value={value ?? ''}
+					placeholder={placeholder}
+					role={list.length ? 'combobox' : undefined}
+					aria-expanded={list.length ? open : undefined}
+					aria-controls={list.length ? `${id}-list` : undefined}
+					aria-activedescendant={open ? `${id}-${active}` : undefined}
+					onChange={(e) => {
+						const at = e.target.selectionStart;
+
+						onChange(e.target.value);
+
+						if (list.length && e.target.value[at - 1] === '{') {
+							typed.current = true;
+							setActive(0);
+							setOpen(true);
+						}
+					}}
+					onKeyDown={keys}
+					onBlur={() => setOpen(false)}
+				/>
+				{list.length > 0 && (
+					<button
+						type="button"
+						className={`remaily-format__toggle${open ? ' is-active' : ''}`}
+						aria-label={__( 'Put in a value', 'remaily' )}
+						title={__( 'Put in a value', 'remaily' )}
+						tabIndex={-1}
+						// Keeps the input focused and its cursor where it is
+						onMouseDown={(e) => {
+							e.preventDefault();
+							input.current?.focus();
+							typed.current = false;
+							setActive(0);
+							setOpen(!open);
+						}}
+					>
+						<Icon name="braces" />
 					</button>
-				))}
+				)}
+				{open && (
+					<ul id={`${id}-list`} className="remaily-listbox" role="listbox">
+						{list.map(([token, name], i) => (
+							<li
+								key={token}
+								id={`${id}-${i}`}
+								role="option"
+								aria-selected={i === active}
+								className={i === active ? 'is-active' : ''}
+								onMouseEnter={() => setActive(i)}
+								onMouseDown={(e) => {
+									e.preventDefault();
+									add(token);
+								}}
+							>
+								<span className="remaily-suggest__name">{name}</span>
+								<code>{token}</code>
+							</li>
+						))}
+					</ul>
+				)}
 			</div>
 			{note && <p className="remaily-side__note">{note}</p>}
 		</Field>

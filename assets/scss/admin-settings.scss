@@ -1,6 +1,7 @@
 @use "abstracts/variables" as *;
 @use "abstracts/mixins" as *;
 @use "abstracts/admin-header";
+@use "abstracts/controls" as *;
 
 /* Settings page (includes/SettingsPage.php): the shared header with the tabs as pills (abstracts/_admin-header.scss),
    one card per tab. Loaded only on that page. */
@@ -16,26 +17,8 @@
 	@include base-tokens;
 	@include tokens(light);
 
-	// ----------------------------------------
-	// Small screens: tabs scroll in a row above the card
-	// ----------------------------------------
-	@media (max-width: $bp-wp-md) {
-		&__head,
-		&__row,
-		&__block,
-		&__field.is-wide,
-		&__save {
-			padding-inline: 16px;
-		}
-
-		&__note {
-			margin-inline: 16px;
-		}
-
-		&__grid {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
+	// Small screens: each part takes 16px at the sides in its own rule, after the 28px it has there (a rule up here
+	// would lose to it)
 
 	// A group's logo before its title (Spam: the captcha providers)
 	.vlt-settings-page__block-icon {
@@ -98,6 +81,7 @@
 	// One button for every screen (the header's links and the form editor's buttons are the same size)
 	&__button {
 		display: inline-flex;
+		gap: 6px;
 		align-items: center;
 		height: 40px;
 		padding: 0 16px;
@@ -110,6 +94,12 @@
 		border-radius: var(--radius);
 		box-shadow: var(--shadow);
 		transition: background .2s var(--ease), color .2s var(--ease);
+
+		// A Tabler icon before the words
+		.remaily-glyph {
+			width: 16px;
+			height: 16px;
+		}
 
 		&:hover {
 			color: var(--text);
@@ -206,6 +196,10 @@
 		justify-content: space-between;
 		padding: 18px 28px;
 		border-bottom: 1px solid var(--border);
+
+		@media (max-width: $bp-wp-md) {
+			padding-inline: 16px;
+		}
 	}
 
 	// Image field: the picked image (a button that opens the Media Library) and its actions in a row beside it
@@ -325,6 +319,11 @@
 		gap: 16px;
 		padding: 20px 28px 24px;
 		border-bottom: 1px solid var(--border);
+
+		// Here, not with the other small-screen rules above: the padding just set would win over them
+		@media (max-width: $bp-wp-md) {
+			padding-inline: 16px;
+		}
 	}
 
 	&__block-head {
@@ -361,6 +360,10 @@
 		// Room for a key in each box: three a row on a wide screen, fewer before they get cramped
 		grid-template-columns: repeat(var(--vlt-settings-columns, auto-fit), minmax(min(100%, 210px), 1fr));
 		gap: 16px 12px;
+
+		@media (max-width: $bp-wp-md) {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	&__field {
@@ -373,6 +376,10 @@
 			grid-column: 1 / -1;
 			padding: 20px 28px 24px;
 			border-bottom: 1px solid var(--border);
+
+			@media (max-width: $bp-wp-md) {
+				padding-inline: 16px;
+			}
 		}
 
 		label {
@@ -410,40 +417,19 @@
 		}
 	}
 
-	// Beats WordPress' own input styles
+	// Beats WordPress' own input styles; the look is the form editor's too (abstracts/controls)
 	& &__input {
+		@include text-input;
 		width: 100%;
 		max-width: none;
 		height: 40px;
 		min-height: 0;
 		padding: 0 12px;
 		margin: 0;
-		font: 400 13px/1.2 var(--mono);
-		color: var(--text);
-		background-color: var(--surface);
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		outline: none;
-		box-shadow: none;
-		transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
-
-		&:hover {
-			border-color: var(--ring);
-		}
-
-		&:focus {
-			border-color: var(--text);
-			box-shadow: 0 0 0 3px var(--mark);
-		}
-
-		&::placeholder {
-			color: var(--muted);
-		}
+		line-height: 1.2;
 	}
 
 	& select#{&}__input {
-		font-family: var(--font);
-		font-size: 14px;
 		padding-inline-end: 32px;
 	}
 
@@ -604,6 +590,12 @@
 		// A note before the card (result of a module action)
 		&.is-outside {
 			margin: 0 0 16px;
+		}
+
+		@media (max-width: $bp-wp-md) {
+			&:not(.is-outside) {
+				margin-inline: 16px;
+			}
 		}
 	}
 
@@ -769,6 +761,10 @@
 	align-items: center;
 	padding: 20px 28px;
 
+	@media (max-width: $bp-wp-md) {
+		padding-inline: 16px;
+	}
+
 	+ .remaily-transfer__col {
 		border-inline-start: 1px solid var(--border);
 	}
@@ -863,6 +859,20 @@
 		border-top: 1px solid var(--border);
 		border-inline-start: 0;
 	}
+}
+
+// Beside a section's title: whether its keys are kept encrypted (what to do is in the note under it), centred on
+// the title's line
+.vlt-settings-page__head h2:has(.vlt-settings-page__badge) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: center;
+}
+
+.vlt-settings-page__badge {
+	flex: none;
+	letter-spacing: 0;
 }
 
 // A group's state beside its title (the captcha keys: Connected, Not accepted…)
@@ -998,7 +1008,7 @@
 	}
 }
 
-// A UI icon (Admin::glyph(): Lucide through the page's sprite), sized as the dashicon it stands for
+// A UI icon (Admin::glyph(): Tabler through the page's sprite), sized as the dashicon it stands for
 .remaily-glyph {
 	display: inline-block;
 	flex: none;
@@ -1123,10 +1133,14 @@
 	color: var(--muted);
 }
 
-// Controls side by side (a row): three a line on a wide screen, fewer before they get cramped
+// Controls side by side (a row): as many a line as it asks for (three by default), fewer once each would be under
+// 180px, one on a phone; never wider than the card
 .vlt-settings-page__columns {
+	--vlt-settings-each: calc((100% - (var(--vlt-settings-columns, 3) - 1) * 12px) / var(--vlt-settings-columns, 3));
+
 	display: grid;
-	grid-template-columns: repeat(var(--vlt-settings-columns, auto-fit), minmax(min(100%, 180px), 1fr));
+	// auto-fill: a row's last control alone keeps its column's width
+	grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 180px), var(--vlt-settings-each)), 1fr));
 	gap: 16px 12px;
 
 	&[hidden] {
@@ -1144,9 +1158,16 @@
 	color: var(--text);
 	cursor: pointer;
 
-	input[type="checkbox"] {
-		margin: 0;
-	}
+}
+
+// Every checkbox of the page but the switches: the form editor's (abstracts/controls)
+.vlt-settings-page input[type="checkbox"]:not(.vlt-settings-page__switch) {
+	@include checkbox;
+}
+
+// And the radio buttons: the same size and line as the checkboxes, without WordPress's offset
+.vlt-settings-page input[type="radio"] {
+	@include radio;
 }
 
 // The page: one white card, the tabs down its side behind a line, the tab's content beside them (the tabs a row of
@@ -1407,5 +1428,148 @@
 
 	&[hidden] {
 		display: none;
+	}
+}
+
+/* Settings → Mail (Mail/Delivery.php): the notes sit in the block's own gap; the address and its button on one line */
+.remaily-mail .vlt-settings-page__note {
+	margin: 0;
+}
+
+// One strip, hairlines between the figures (the strip's color through 1px gaps, so a wrapped row keeps them);
+// the label over the value, a dot for how it's doing
+.remaily-mail .vlt-settings-page__stats {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1px;
+	overflow: hidden;
+	background: var(--border);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+
+	li {
+		flex-direction: column-reverse;
+		justify-content: flex-end;
+		gap: 4px;
+		padding: 12px 16px;
+		background: var(--surface);
+		border: 0;
+		border-radius: 0;
+	}
+
+	span {
+		font-size: 12px;
+		line-height: 1.4;
+	}
+
+	strong {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		font-size: 15px;
+		font-weight: var(--fw-medium);
+		line-height: 1.4;
+		color: var(--text);
+
+		&::before {
+			content: "";
+			flex: none;
+			width: 7px;
+			height: 7px;
+			background: var(--muted);
+			border-radius: 50%;
+		}
+	}
+
+	.is-good strong::before {
+		background: var(--success);
+	}
+
+	.is-warn strong::before {
+		background: var(--warning);
+	}
+
+	.is-bad strong::before {
+		background: var(--danger);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+	}
+
+	.is-empty strong {
+		color: var(--muted);
+
+		&::before {
+			opacity: .5;
+		}
+	}
+
+	// A phone: one figure a line, the label at the start, the value at the end
+	@media (max-width: $bp-wp-md) {
+		grid-template-columns: minmax(0, 1fr);
+
+		li {
+			flex-direction: row-reverse;
+			justify-content: space-between;
+			align-items: center;
+			gap: 12px;
+			padding: 10px 14px;
+		}
+
+		span {
+			font-size: 13px;
+		}
+
+		strong {
+			font-size: 14px;
+		}
+	}
+}
+
+.remaily-mail-test__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+
+	.vlt-settings-page__input {
+		flex: 1 1 260px;
+		max-width: 420px;
+	}
+}
+
+/* A link drawn as a button (All entries, Move to trash…): WordPress's a:focus (2px corners, its ring), the page's
+   reset of link focus and its link colors would reach it once clicked or visited; it keeps the button's look */
+.vlt-settings-page a.vlt-settings-page__button {
+	&:is(:focus, :hover, :active, :visited) {
+		border-radius: var(--radius);
+	}
+
+	&:not(.is-primary, .is-danger):is(:focus, :hover, :active, :visited) {
+		color: var(--text);
+	}
+
+	&.is-primary:is(:focus, :hover, :active, :visited) {
+		color: var(--on-brand);
+	}
+
+	&:focus:not(:focus-visible) {
+		box-shadow: var(--shadow);
+	}
+
+	&.is-primary:focus:not(:focus-visible) {
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--mark);
+	}
+
+	// Move to trash: red once pointed at, the text color the rest of the time
+	&.is-danger:is(:focus, :active, :visited):not(:hover) {
+		color: var(--text);
+	}
+
+	&.is-danger:hover {
+		color: #fff;
+		background: var(--danger);
+		border-color: var(--danger);
 	}
 }

@@ -20,6 +20,11 @@ class Acceptance extends Field {
 		return __( 'Acceptance', 'remaily' );
 	}
 
+	// Left out of the form's draft: consent is given each time
+	public function drafts() {
+		return false;
+	}
+
 	public function tip() {
 		return __( 'A box visitors must tick to send, such as "I agree to the privacy policy".', 'remaily' );
 	}

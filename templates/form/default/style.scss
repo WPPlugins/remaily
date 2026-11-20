@@ -1,9 +1,108 @@
 // The default style: the form, its fields and its response. Each value is a variable of its own
 // (--remaily-form-default--{name}), defaulting to the --remaily-* tokens.
 
+// A text field's or select's look
+@mixin field-look {
+	padding: var(--remaily-form-default--padding);
+	font: inherit;
+	font-size: var(--remaily-form-default--field-font-size);
+	color: var(--remaily-form-default--field-color);
+	background-color: var(--remaily-form-default--field-bg);
+	border: var(--remaily-form-default--border-width) solid var(--remaily-form-default--border);
+	border-radius: var(--remaily-form-default--field-radius);
+	box-shadow: none;
+	transition: border-color var(--remaily-transition), box-shadow var(--remaily-transition);
+
+	&:hover {
+		border-color: var(--remaily-border-hover);
+	}
+
+	&:focus {
+		outline: none;
+		border-color: var(--remaily-form-default--field-focus-border);
+		border-width: var(--remaily-form-default--field-focus-border-width);
+		box-shadow: var(--remaily-form-default--field-focus-ring);
+	}
+
+	&::placeholder {
+		color: var(--remaily-muted);
+		opacity: 1;
+	}
+}
+
+// The send button's look
+@mixin button-look {
+	padding: var(--remaily-form-default--button-padding);
+	font: inherit;
+	font-size: var(--remaily-form-default--button-font-size);
+	font-weight: var(--remaily-form-default--button-weight);
+	line-height: var(--remaily-form-default--button-line-height);
+	letter-spacing: var(--remaily-form-default--button-letter-spacing);
+	text-transform: var(--remaily-form-default--button-transform);
+	color: var(--remaily-form-default--button-color);
+	text-decoration: none;
+	background: var(--remaily-form-default--button-bg);
+	border: 0;
+	border-radius: var(--remaily-form-default--button-radius);
+	// A theme's shadows on every button (Astra's) aren't the form's
+	box-shadow: none;
+	text-shadow: none;
+	cursor: pointer;
+	transition: background-color var(--remaily-transition), box-shadow var(--remaily-transition);
+
+	&:hover {
+		color: var(--remaily-form-default--button-color);
+		background: var(--remaily-form-default--button-bg-hover);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--remaily-focus-ring);
+	}
+}
+
 .remaily--default {
 	--remaily-form-default--gap: var(--remaily-gap);
 	--remaily-form-default--radius: var(--remaily-radius);
+	--remaily-form-default--field-radius: var(--remaily-field-radius);
+	--remaily-form-default--border-width: var(--remaily-field-border-width);
+	--remaily-form-default--button-padding: var(--remaily-button-padding);
+	--remaily-form-default--button-weight: var(--remaily-button-weight);
+	--remaily-form-default--label-weight: var(--remaily-label-weight);
+	--remaily-form-default--label-gap: var(--remaily-label-gap);
+	--remaily-form-default--label-scale: var(--remaily-label-scale);
+	--remaily-form-default--label-color: var(--remaily-label-color);
+	--remaily-form-default--field-font-size: var(--remaily-field-font-size);
+	--remaily-form-default--field-color: var(--remaily-field-color);
+	--remaily-form-default--check-size: var(--remaily-check-size);
+	--remaily-form-default--check-border-width: var(--remaily-check-border-width);
+	--remaily-form-default--choice-gap: var(--remaily-choice-gap);
+	--remaily-form-default--help-size: var(--remaily-help-size);
+	--remaily-form-default--button-font-size: var(--remaily-button-font-size);
+	--remaily-form-default--button-line-height: var(--remaily-button-line-height);
+	--remaily-form-default--button-transform: var(--remaily-button-transform);
+	--remaily-form-default--button-letter-spacing: var(--remaily-button-letter-spacing);
+	--remaily-form-default--button-secondary-bg: var(--remaily-button-secondary-bg);
+	--remaily-form-default--button-secondary-color: var(--remaily-button-secondary-color);
+	--remaily-form-default--help-gap: var(--remaily-help-gap);
+	--remaily-form-default--choice-label-gap: var(--remaily-choice-label-gap);
+	--remaily-form-default--muted-opacity: var(--remaily-muted-opacity);
+	--remaily-form-default--disabled-opacity: var(--remaily-disabled-opacity);
+	--remaily-form-default--busy-opacity: var(--remaily-busy-opacity);
+	--remaily-form-default--icon-opacity: var(--remaily-icon-opacity);
+	--remaily-form-default--select-arrow-space: var(--remaily-select-arrow-space);
+	--remaily-form-default--select-arrow-inset: var(--remaily-select-arrow-inset);
+	--remaily-form-default--select-arrow-size: var(--remaily-select-arrow-size);
+	--remaily-form-default--repeater-row-padding: var(--remaily-repeater-row-padding);
+	--remaily-form-default--repeater-row-border-width: var(--remaily-repeater-row-border-width);
+	--remaily-form-default--repeater-add-padding: var(--remaily-repeater-add-padding);
+	--remaily-form-default--repeater-add-weight: var(--remaily-repeater-add-weight);
+	--remaily-form-default--repeater-add-border: var(--remaily-repeater-add-border);
+	--remaily-form-default--repeater-add-color: var(--remaily-repeater-add-color);
+	--remaily-form-default--repeater-remove-size: var(--remaily-repeater-remove-size);
+	--remaily-form-default--repeater-remove-color: var(--remaily-repeater-remove-color);
+	--remaily-form-default--repeater-remove-hover: var(--remaily-repeater-remove-hover);
+	--remaily-form-default--button-radius: var(--remaily-button-radius);
 	--remaily-form-default--border: var(--remaily-border);
 	--remaily-form-default--field-bg: var(--remaily-field-bg);
 	--remaily-form-default--padding: var(--remaily-control-padding);
@@ -12,7 +111,30 @@
 	--remaily-form-default--button-color: var(--remaily-on-accent);
 	--remaily-form-default--check-bg: var(--remaily-field-bg);
 	--remaily-form-default--check-mark: var(--remaily-on-accent);
-	--remaily-form-default--check-radius: min(var(--remaily-radius), .3em);
+	--remaily-form-default--check-radius: var(--remaily-check-radius);
+	--remaily-form-default--check-checked: var(--remaily-check-checked);
+	--remaily-form-default--check-icon: var(--remaily-check-icon);
+	--remaily-form-default--select-arrow: var(--remaily-select-arrow);
+	--remaily-form-default--field-focus-border: var(--remaily-field-focus-border);
+	--remaily-form-default--field-focus-border-width: var(--remaily-field-focus-border-width);
+	--remaily-form-default--field-focus-ring: var(--remaily-field-focus-ring);
+	--remaily-form-default--field-weight: var(--remaily-field-weight);
+	--remaily-form-default--repeater-remove-padding: var(--remaily-repeater-remove-padding);
+	--remaily-form-default--row-min: var(--remaily-row-min);
+	--remaily-form-default--file-button-padding: var(--remaily-file-button-padding);
+	--remaily-form-default--file-button-gap: var(--remaily-file-button-gap);
+	--remaily-form-default--date-icon: var(--remaily-date-icon);
+	--remaily-form-default--date-icon-size: var(--remaily-date-icon-size);
+	--remaily-form-default--date-part-bg: var(--remaily-date-part-bg);
+	--remaily-form-default--time-icon: var(--remaily-time-icon);
+	--remaily-form-default--range-track-height: var(--remaily-range-track-height);
+	--remaily-form-default--range-track: var(--remaily-range-track);
+	--remaily-form-default--range-fill: var(--remaily-range-fill-color);
+	--remaily-form-default--range-thumb-size: var(--remaily-range-thumb-size);
+	--remaily-form-default--range-thumb: var(--remaily-range-thumb);
+	--remaily-form-default--range-thumb-border: var(--remaily-range-thumb-border);
+	--remaily-form-default--range-value-size: var(--remaily-range-value-size);
+	--remaily-form-default--range-gap: var(--remaily-range-gap);
 
 	// A group's fields are its own children, not the form's: the same space between them
 	.remaily__form,
@@ -25,83 +147,67 @@
 	.remaily__form :is(label, fieldset):has(> .remaily-field) {
 		display: flex;
 		flex-direction: column;
-		gap: .5rem;
+		gap: var(--remaily-form-default--label-gap);
 		margin: 0;
 		padding: 0;
-		font-size: .9375em;
-		font-weight: 500;
+		font-size: calc(1em * var(--remaily-form-default--label-scale));
+		font-weight: var(--remaily-form-default--label-weight);
+		color: var(--remaily-form-default--label-color);
 		border: 0;
 		min-inline-size: 0;
 
+		// The field keeps the form's size and color, whatever the label's
 		> .remaily-field {
-			font-size: calc(1em / .9375);
-			font-weight: 400;
+			font-size: calc(1em / var(--remaily-form-default--label-scale));
+			font-weight: var(--remaily-form-default--field-weight);
+			color: var(--remaily-form-default--field-color);
 		}
 
+		// A label of the fieldset's choices, as the other labels: no theme's indent, size or weight of its own
 		> legend {
+			float: none;
 			padding: 0;
+			margin: 0;
+			font: inherit;
+			color: inherit;
 		}
 	}
 
-	// Older markup with classes
-	.vlt-field {
+	// Fields side by side: <div class="remaily-row"> around their labels
+	.remaily-row {
 		display: grid;
-		gap: .5rem;
-		margin: 0;
-		padding: 0;
-		border: 0;
-		min-inline-size: 0;
-	}
-
-	.vlt-field__label,
-	.vlt-field > legend {
-		padding: 0;
-		font-size: .9375em;
-		font-weight: 500;
-	}
-
-	.vlt-field__req {
-		color: var(--remaily-accent);
-	}
-
-	.vlt-form__row {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--remaily-form-default--row-min)), 1fr));
 		gap: var(--remaily-form-default--gap);
 	}
 
-	.remaily-control:is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+	// The fields' layout, always
+	.remaily-control:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) {
 		box-sizing: border-box;
 		display: block;
 		inline-size: 100%;
 		margin: 0;
-		padding: var(--remaily-form-default--padding);
-		font: inherit;
-		color: inherit;
-		background-color: var(--remaily-form-default--field-bg);
-		border: 1px solid var(--remaily-form-default--border);
-		border-radius: var(--remaily-form-default--radius);
-		box-shadow: none;
-		transition: border-color .15s, box-shadow .15s;
+	}
 
-		&:hover {
-			border-color: var(--remaily-border-hover);
-		}
-
-		&:focus {
-			outline: none;
-			border-color: var(--remaily-accent);
-			box-shadow: var(--remaily-focus-ring);
-		}
-
-		&::placeholder {
-			color: var(--remaily-muted);
-			opacity: 1;
-		}
+	&:not(.remaily--theme-fields) .remaily-control:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea),
+	&:not(.remaily--theme-select) select.remaily-control {
+		@include field-look;
 
 		&[aria-invalid="true"] {
 			border-color: var(--remaily-danger);
 		}
+	}
+
+	// Where the theme's theme.json styles text fields or selects (their states from WordPress 7.2), the look
+	// comes without weight: what the theme sets wins, and this fills only what it leaves out, such as the height
+	@at-root :where(.remaily--default.remaily--theme-fields) :where(.remaily-control:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea)),
+		:where(.remaily--default.remaily--theme-select) :where(select.remaily-control) {
+		@include field-look;
+	}
+
+	// An error shows over the theme's look too
+	&.remaily--theme-fields .remaily-control[aria-invalid="true"]:is(input, textarea),
+	&.remaily--theme-select select.remaily-control[aria-invalid="true"] {
+		border-color: var(--remaily-danger);
 	}
 
 	textarea.remaily-control {
@@ -109,67 +215,222 @@
 	}
 
 	// Date: as tall as the other inputs when empty (Safari), the date on the left (iOS), the calendar icon in the text color
-	input[type="date"].remaily-control {
+	input:is([type="date"], [type="time"]).remaily-control {
 		-webkit-appearance: none;
 		cursor: pointer;
+		// The browser's calendar marks the picked day in it (Chrome)
+		accent-color: var(--remaily-accent);
 
 		&::-webkit-date-and-time-value {
 			min-block-size: 1lh;
 			text-align: start;
 		}
 
+		// The icon in the field's text color: the browser's picture swapped for the mask
 		&::-webkit-calendar-picker-indicator {
+			inline-size: var(--remaily-form-default--date-icon-size);
+			block-size: var(--remaily-form-default--date-icon-size);
+			padding: 0;
 			cursor: pointer;
-			opacity: .55;
-			transition: opacity .15s;
+			background: currentColor;
+			mask: var(--remaily-form-default--date-icon) center / contain no-repeat;
+			opacity: var(--remaily-form-default--icon-opacity);
+			transition: opacity var(--remaily-transition);
 		}
 
 		&:hover::-webkit-calendar-picker-indicator {
 			opacity: 1;
 		}
+
+		// The part being typed: day, month, year (and a time's, should a field show one)
+		&::-webkit-datetime-edit-day-field:focus,
+		&::-webkit-datetime-edit-month-field:focus,
+		&::-webkit-datetime-edit-year-field:focus,
+		&::-webkit-datetime-edit-week-field:focus,
+		&::-webkit-datetime-edit-hour-field:focus,
+		&::-webkit-datetime-edit-minute-field:focus,
+		&::-webkit-datetime-edit-second-field:focus,
+		&::-webkit-datetime-edit-ampm-field:focus {
+			color: inherit;
+			background: var(--remaily-form-default--date-part-bg);
+			border-radius: 3px;
+		}
+
+		// The separators (. / -) quieter than the numbers
+		&::-webkit-datetime-edit-text {
+			color: var(--remaily-muted);
+		}
+
+		// Up and down arrows some browsers add: the calendar does the job
+		&::-webkit-inner-spin-button {
+			display: none;
+		}
+
+		// No date yet: "dd.mm.yyyy" as quiet as a placeholder (form.js sets is-empty)
+		&.is-empty::-webkit-datetime-edit {
+			color: var(--remaily-muted);
+		}
 	}
 
-	// A Country field's caret is the one beside its flag
-	.remaily-country > select.remaily-control:not([multiple]) {
+	// A time: a clock where the date has its calendar
+	input[type="time"].remaily-control::-webkit-calendar-picker-indicator {
+		mask-image: var(--remaily-form-default--time-icon);
+	}
+
+	// A slider: its track filled up to the thumb (form.js sets --remaily-range-fill), the value beside it
+	.remaily-range {
+		display: flex;
+		gap: var(--remaily-form-default--range-gap);
+		align-items: center;
+		inline-size: 100%;
+	}
+
+	input[type="range"].remaily-control {
+		flex: 1;
+		min-inline-size: 0;
+		block-size: var(--remaily-form-default--range-thumb-size);
+		margin: 0;
+		padding: 0;
+		cursor: pointer;
+		background: transparent;
+		appearance: none;
+
+		&::-webkit-slider-runnable-track {
+			block-size: var(--remaily-form-default--range-track-height);
+			background: linear-gradient(to right, var(--remaily-form-default--range-fill) var(--remaily-range-fill, 50%), var(--remaily-form-default--range-track) var(--remaily-range-fill, 50%));
+			border-radius: 999px;
+		}
+
+		&::-moz-range-track {
+			block-size: var(--remaily-form-default--range-track-height);
+			background: var(--remaily-form-default--range-track);
+			border-radius: 999px;
+		}
+
+		&::-moz-range-progress {
+			block-size: var(--remaily-form-default--range-track-height);
+			background: var(--remaily-form-default--range-fill);
+			border-radius: 999px;
+		}
+
+		&::-webkit-slider-thumb {
+			inline-size: var(--remaily-form-default--range-thumb-size);
+			block-size: var(--remaily-form-default--range-thumb-size);
+			margin-block-start: calc((var(--remaily-form-default--range-track-height) - var(--remaily-form-default--range-thumb-size)) / 2);
+			background: var(--remaily-form-default--range-thumb);
+			border: var(--remaily-form-default--range-thumb-border);
+			border-radius: 50%;
+			box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+			transition: box-shadow var(--remaily-transition);
+			appearance: none;
+		}
+
+		&::-moz-range-thumb {
+			box-sizing: border-box;
+			inline-size: var(--remaily-form-default--range-thumb-size);
+			block-size: var(--remaily-form-default--range-thumb-size);
+			background: var(--remaily-form-default--range-thumb);
+			border: var(--remaily-form-default--range-thumb-border);
+			border-radius: 50%;
+			box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+		}
+
+		&:focus {
+			outline: none;
+		}
+
+		&:focus-visible::-webkit-slider-thumb {
+			box-shadow: var(--remaily-focus-ring);
+		}
+
+		&:focus-visible::-moz-range-thumb {
+			box-shadow: var(--remaily-focus-ring);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: var(--remaily-form-default--disabled-opacity);
+		}
+	}
+
+	.remaily-range__value {
+		flex: none;
+		min-inline-size: 3ch;
+		font-size: var(--remaily-form-default--range-value-size);
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	// A Country field's caret is the one beside its flag, once a country (and so its flag) shows; before, the list's own
+	.remaily-country:has([data-remaily-flag]:not(:empty)) > select.remaily-control:not([multiple]) {
 		background-image: none;
 	}
 
 	select.remaily-control:not([multiple]) {
 		appearance: none;
-		padding-inline-end: 2.5em;
-		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		padding-inline-end: var(--remaily-form-default--select-arrow-space);
+		background-image: var(--remaily-form-default--select-arrow);
 		background-repeat: no-repeat;
-		background-position: right 1em center;
+		background-position: right var(--remaily-form-default--select-arrow-inset) center;
+		// Its own size, not the one a theme gives its selects' pictures
+		background-size: var(--remaily-form-default--select-arrow-size);
+		// The text in the middle of a theme's fixed height: a taller line would push it down
+		line-height: normal;
 
 		&:dir(rtl) {
-			background-position: left 1em center;
+			background-position: left var(--remaily-form-default--select-arrow-inset) center;
 		}
 	}
 
 	input[type="file"].remaily-control {
 		max-inline-size: 100%;
 		font: inherit;
+
+		// Its button: a quiet one, as a step's Back
+		&::file-selector-button {
+			margin-inline-end: var(--remaily-form-default--file-button-gap);
+			padding: var(--remaily-form-default--file-button-padding);
+			font: inherit;
+			font-weight: var(--remaily-form-default--button-weight);
+			color: var(--remaily-form-default--button-secondary-color);
+			cursor: pointer;
+			background: var(--remaily-form-default--button-secondary-bg);
+			border: 0;
+			border-radius: var(--remaily-form-default--button-radius);
+			box-shadow: none;
+			transition: background-color var(--remaily-transition);
+		}
+
+		&:hover::file-selector-button {
+			background: color-mix(in srgb, var(--remaily-form-default--button-secondary-bg), currentColor 5%);
+		}
 	}
 
 	.remaily-choices {
 		display: flex;
 		flex-wrap: wrap;
-		gap: .5rem 1.5rem;
+		gap: var(--remaily-form-default--choice-gap);
 	}
 
 	// Themes often give every label a full width and a margin
+	// The box at the start of the words, centered on their first line (a long label wraps under its own text)
 	.remaily-choice,
 	.remaily-acceptance {
 		display: inline-flex;
-		align-items: center;
-		gap: .625rem;
+		align-items: flex-start;
+		gap: var(--remaily-form-default--choice-label-gap);
 		inline-size: auto;
 		margin: 0;
 		cursor: pointer;
 	}
 
-	.remaily-acceptance {
-		align-items: flex-start;
+	// A rating's icons are labels too: kept in one row, the same size, whatever the theme gives labels
+	.remaily-rating__star {
+		display: inline-flex;
+		inline-size: auto;
+		margin: 0;
+		padding: 0 calc(var(--remaily-rating-size) * .08);
+		font: inherit;
 	}
 
 	// Checkboxes and radio buttons drawn to match the inputs: the border of a field, filled with the accent when
@@ -181,25 +442,25 @@
 		place-content: center;
 		flex: none;
 		box-sizing: border-box;
-		inline-size: 1.25em;
-		block-size: 1.25em;
+		inline-size: var(--remaily-form-default--check-size);
+		block-size: var(--remaily-form-default--check-size);
 		margin: 0;
 		padding: 0;
 		// The text's size and line height, so the box matches the label and 1lh is the label's line
 		font: inherit;
 		cursor: pointer;
 		background: var(--remaily-form-default--check-bg);
-		border: 1.5px solid var(--remaily-form-default--border);
+		border: var(--remaily-form-default--check-border-width) solid var(--remaily-form-default--border);
 		border-radius: var(--remaily-form-default--check-radius);
-		transition: background-color .15s, border-color .15s, box-shadow .15s;
+		transition: background-color var(--remaily-transition), border-color var(--remaily-transition), box-shadow var(--remaily-transition);
 
 		&::before {
 			content: "";
-			inline-size: .75em;
-			block-size: .75em;
+			inline-size: calc(var(--remaily-form-default--check-size) * .6);
+			block-size: calc(var(--remaily-form-default--check-size) * .6);
 			background: var(--remaily-form-default--check-mark);
 			transform: scale(0);
-			transition: transform .15s;
+			transition: transform var(--remaily-transition);
 		}
 
 		&:hover {
@@ -207,8 +468,8 @@
 		}
 
 		&:checked {
-			background: var(--remaily-accent);
-			border-color: var(--remaily-accent);
+			background: var(--remaily-form-default--check-checked);
+			border-color: var(--remaily-form-default--check-checked);
 
 			&::before {
 				transform: scale(1);
@@ -226,20 +487,20 @@
 
 		&:disabled {
 			cursor: default;
-			opacity: .5;
+			opacity: var(--remaily-form-default--disabled-opacity);
 		}
 	}
 
 	input[type="checkbox"].remaily-control::before {
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat;
+		mask: var(--remaily-form-default--check-icon) center / contain no-repeat;
 	}
 
 	input[type="radio"].remaily-control {
 		border-radius: 50%;
 
 		&::before {
-			inline-size: .5em;
-			block-size: .5em;
+			inline-size: calc(var(--remaily-form-default--check-size) * .4);
+			block-size: calc(var(--remaily-form-default--check-size) * .4);
 			border-radius: 50%;
 		}
 	}
@@ -263,25 +524,27 @@
 	}
 
 	// The box centered on the first line of the text, whatever its line height
-	.remaily-acceptance input {
+	// After the boxes' own margin: 0, as specific
+	:is(.remaily-choice, .remaily-acceptance) input.remaily-control {
 		margin-block-start: .15em;
-		margin-block-start: calc((1lh - 1.25em) / 2);
+		margin-block-start: calc((1lh - var(--remaily-form-default--check-size)) / 2);
 	}
 
 	.remaily-quiz__question {
 		display: block;
-		margin-block-end: .5rem;
+		margin-block-end: var(--remaily-form-default--label-gap);
 	}
 
+	// In the text it mirrors into ("Thanks, [[name]]!")
 	.remaily-output {
-		display: block;
+		display: inline;
 	}
 
 	.remaily-count {
 		display: block;
-		margin-block-start: .375rem;
-		font-size: .875em;
-		opacity: .7;
+		margin-block-start: var(--remaily-form-default--help-gap);
+		font-size: var(--remaily-form-default--help-size);
+		opacity: var(--remaily-form-default--muted-opacity);
 
 		&.is-over {
 			color: var(--remaily-danger);
@@ -292,14 +555,14 @@
 	// A payment: the provider's card fields or buttons, shown after the first Send (layout in remaily.scss)
 	.remaily-payment__error {
 		margin: 0;
-		font-size: .875em;
+		font-size: var(--remaily-form-default--help-size);
 		color: var(--remaily-danger);
 	}
 
 	.remaily-payment__cancel {
 		padding: 0;
 		font: inherit;
-		font-size: .875em;
+		font-size: var(--remaily-form-default--help-size);
 		color: inherit;
 		text-decoration: underline;
 		background: none;
@@ -309,13 +572,13 @@
 
 	// The rest of the form while paying: kept as sent
 	.is-paying [inert] {
-		opacity: .6;
+		opacity: var(--remaily-form-default--busy-opacity);
 	}
 
 	.remaily-error {
 		display: block;
-		margin-block-start: .375rem;
-		font-size: .875em;
+		margin-block-start: var(--remaily-form-default--help-gap);
+		font-size: var(--remaily-form-default--help-size);
 		color: var(--remaily-danger);
 	}
 
@@ -325,21 +588,58 @@
 		justify-content: center;
 		justify-self: start;
 		margin: 0;
-		padding: .875em 1.75em;
+	}
+
+	&:not(.remaily--theme-button) .remaily-control--submit {
+		@include button-look;
+	}
+
+	// Where the theme's theme.json styles buttons, the send button has wp-element-button: the theme's look wins
+	@at-root :where(.remaily--default.remaily--theme-button) :where(.remaily-control--submit) {
+		@include button-look;
+	}
+
+	// A step's Next: the send button's look; Back: a quiet one beside it
+	.remaily-step__next,
+	.remaily-step__back {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		justify-self: start;
+		margin: 0;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&:not(.remaily--theme-button) .remaily-step__next {
+		@include button-look;
+	}
+
+	@at-root :where(.remaily--default.remaily--theme-button) :where(.remaily-step__next) {
+		@include button-look;
+	}
+
+	.remaily-step__back {
+		padding: var(--remaily-form-default--button-padding);
 		font: inherit;
-		font-weight: 600;
-		line-height: 1.2;
-		color: var(--remaily-form-default--button-color);
-		text-decoration: none;
-		background: var(--remaily-form-default--button-bg);
+		font-size: var(--remaily-form-default--button-font-size);
+		font-weight: var(--remaily-form-default--button-weight);
+		line-height: var(--remaily-form-default--button-line-height);
+		letter-spacing: var(--remaily-form-default--button-letter-spacing);
+		text-transform: var(--remaily-form-default--button-transform);
+		color: var(--remaily-form-default--button-secondary-color);
+		background: var(--remaily-form-default--button-secondary-bg);
 		border: 0;
-		border-radius: var(--remaily-form-default--radius);
+		box-shadow: none;
+		text-shadow: none;
+		border-radius: var(--remaily-form-default--button-radius);
 		cursor: pointer;
-		transition: background-color .15s, box-shadow .15s;
+		transition: background-color var(--remaily-transition), box-shadow var(--remaily-transition);
 
 		&:hover {
-			color: var(--remaily-form-default--button-color);
-			background: var(--remaily-form-default--button-bg-hover);
+			background: color-mix(in srgb, var(--remaily-form-default--button-secondary-bg), currentColor 5%);
 		}
 
 		&:focus-visible {
@@ -357,8 +657,8 @@
 	.remaily-repeater__row {
 		display: grid;
 		gap: var(--remaily-form-default--gap);
-		padding: var(--remaily-form-default--gap);
-		border: 1px solid var(--remaily-form-default--border);
+		padding: var(--remaily-form-default--repeater-row-padding);
+		border: var(--remaily-form-default--repeater-row-border-width) solid var(--remaily-form-default--border);
 		border-radius: var(--remaily-form-default--radius);
 	}
 
@@ -366,10 +666,12 @@
 	.remaily-repeater__remove {
 		margin: 0;
 		font: inherit;
-		line-height: 1.2;
-		color: var(--remaily-accent);
+		line-height: var(--remaily-form-default--button-line-height);
+		color: var(--remaily-form-default--repeater-add-color);
 		background: none;
-		border-radius: var(--remaily-form-default--radius);
+		box-shadow: none;
+		text-shadow: none;
+		border-radius: var(--remaily-form-default--button-radius);
 		cursor: pointer;
 
 		&:focus-visible {
@@ -379,26 +681,26 @@
 	}
 
 	.remaily-repeater__add {
-		padding: .75em 1.5em;
-		font-weight: 600;
-		border: 1px dashed currentColor;
+		padding: var(--remaily-form-default--repeater-add-padding);
+		font-weight: var(--remaily-form-default--repeater-add-weight);
+		border: var(--remaily-form-default--repeater-add-border);
 	}
 
 	.remaily-repeater__remove {
 		justify-self: end;
-		padding: .25em 0;
-		font-size: .875em;
-		color: var(--remaily-muted);
+		padding: var(--remaily-form-default--repeater-remove-padding);
+		font-size: var(--remaily-form-default--repeater-remove-size);
+		color: var(--remaily-form-default--repeater-remove-color);
 		border: 0;
 
 		&:hover {
-			color: var(--remaily-danger);
+			color: var(--remaily-form-default--repeater-remove-hover);
 		}
 	}
 
 	// Look and colors in assets/scss/remaily.scss
 	.remaily-alert {
-		font-size: .9375em;
-		border-radius: var(--remaily-form-default--radius);
+		font-size: var(--remaily-alert-size);
+		border-radius: var(--remaily-alert-radius);
 	}
 }

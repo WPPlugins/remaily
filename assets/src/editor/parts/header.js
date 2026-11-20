@@ -1,5 +1,6 @@
 /**
- * The editor's header: the form's title and note (click to change them), Copy shortcode, Save, the tabs and Preview
+ * The editor's header: the form's title and note (click to change them), the shortcode with its copy button, Save, the
+ * tabs and Preview
  */
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -17,13 +18,20 @@ import data from '../state.js';
  * @param {Function} props.onTab     Open a tab
  * @param {Object}   props.warn      [ tab id => true ] for tabs with something to check
  * @param {Object}   props.changed   [ tab id => true ] for tabs with unsaved changes
- * @param {Function} props.onCopy    Copy the shortcode
+ * @param {Function} props.onCopy    Copy the shortcode: a promise
  * @param {Function} props.onPreview Open the Preview
  * @param {Object}   props.children  The Save button
  */
 const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, onPreview, children }) => {
 	// title or description while it's being typed
 	const [editing, setEditing] = useState('');
+	// The shortcode just copied: a tick on its button for a moment
+	const [copied, setCopied] = useState(false);
+	const copy = () =>
+		onCopy().then(() => {
+			setCopied(true);
+			setTimeout(() => setCopied(false), 1500);
+		}, () => {});
 	const edit = (key, label, placeholder) => (
 		<input
 			className={'title' === key ? 'remaily-head__title-input' : 'remaily-head__description'}
@@ -64,9 +72,16 @@ const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, 
 				</div>
 			</div>
 			<div className="remaily-head__actions">
-				<Button icon="copy" onClick={onCopy}>
-					{__( 'Copy shortcode', 'remaily' )}
-				</Button>
+				<span className={`remaily-head__code${copied ? ' is-copied' : ''}`}>
+					<input readOnly value={`[remaily id="${data.form.hash}"]`} size={`[remaily id="${data.form.hash}"]`.length} aria-label={__( 'Shortcode', 'remaily' )} onFocus={(e) => e.target.select()} />
+					<button type="button" onClick={copy} title={__( 'Copy shortcode', 'remaily' )} aria-label={copied ? __( 'Shortcode copied', 'remaily' ) : __( 'Copy shortcode', 'remaily' )}>
+						{copied ? (
+							<Icon name="check" />
+						) : (
+							<Icon name="copy" />
+						)}
+					</button>
+				</span>
 				{children}
 			</div>
 			<nav className="remaily-head__tabs" role="tablist">

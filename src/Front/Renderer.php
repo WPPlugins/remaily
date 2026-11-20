@@ -5,6 +5,7 @@ namespace VLT\Remaily\Front;
 use VLT\Remaily\Core\Assets;
 use VLT\Remaily\Core\Messages;
 use VLT\Remaily\Core\PostType;
+use VLT\Remaily\Entries\Stats;
 use VLT\Remaily\Fields\Choice;
 use VLT\Remaily\Fields\Field;
 use VLT\Remaily\Fields\FieldRegistry;
@@ -129,6 +130,11 @@ class Renderer {
 	public static function script_data() {
 		return [
 			'restUrl' => esc_url_raw( rest_url( 'remaily/v1/' ) ),
+			// The parts only some forms need, loaded as they do: steps, a draft
+			'parts'   => [
+				'steps' => esc_url_raw( Assets::src( 'remaily-front-steps' ) ),
+				'draft' => esc_url_raw( Assets::src( 'remaily-front-draft' ) ),
+			],
 		];
 	}
 
@@ -168,9 +174,10 @@ class Renderer {
 
 		Assets::enqueue_style( 'remaily' );
 
-		// The CSS of the settings with an output (an add-on's colors, say), once for every form
+		// The active theme's colors (ThemePresets), then the CSS of the settings with an output (an add-on's colors,
+		// say), once for every form
 		if ( null === $settings_css ) {
-			$settings_css = \VLT\Remaily\Admin\Settings::css();
+			$settings_css = ThemePresets::css() . \VLT\Remaily\Admin\Settings::css();
 
 			'' !== $settings_css && wp_add_inline_style( 'remaily', $settings_css );
 		}
@@ -254,7 +261,14 @@ class Renderer {
 			}
 
 			$fields[ $name ] = (array) apply_filters( 'remaily_field', $field, $form );
-			$values[ $name ] = $result && isset( $result['posted'][ $name ] ) && 'file' !== $field['type'] ? $result['posted'][ $name ] : ( empty( $fields[ $name ]['default_from'] ) ? $fields[ $name ]['default'] : Defaults::value( $fields[ $name ], (array) ( $args['atts'] ?? [] ) ) );
+
+			// The author's own words may hold values from the visit ({page_title}…)
+			foreach ( [ 'placeholder', 'label', 'content' ] as $key ) {
+				if ( isset( $fields[ $name ][ $key ] ) ) {
+					$fields[ $name ][ $key ] = Defaults::expand( $fields[ $name ][ $key ], $fields[ $name ], (array) ( $args['atts'] ?? [] ) );
+				}
+			}
+			$values[ $name ] = $result && isset( $result['posted'][ $name ] ) && 'file' !== $field['type'] ? $result['posted'][ $name ] : Defaults::expand( $fields[ $name ]['default'], $fields[ $name ], (array) ( $args['atts'] ?? [] ) );
 			$ids[ $name ]    = $fields[ $name ]['id'] ?: $uid . '-' . $name;
 		}
 
@@ -268,7 +282,7 @@ class Renderer {
 			foreach ( $repeater['fields'] as $name ) {
 				if ( isset( $fields[ $name ] ) && is_array( $values[ $name ] ) && $result && isset( $result['posted'][ $name ] ) ) {
 					$sent[ $name ]   = $values[ $name ];
-					$values[ $name ] = $fields[ $name ]['default'];
+					$values[ $name ] = Defaults::expand( $fields[ $name ]['default'], $fields[ $name ], (array) ( $args['atts'] ?? [] ) );
 				}
 			}
 		}
@@ -279,7 +293,8 @@ class Renderer {
 		$placed   = false;
 		$captcha  = false !== strpos( $form->template(), '[[captcha]]' );
 
-		[ $template, $rows ] = Repeater::extract( $form->template(), array_keys( $repeaters ) );
+		// The markup's own words may hold values from the visit ({page_title}…), escaped as they go in
+		[ $template, $rows ] = Repeater::extract( Defaults::expand( $form->template(), [], (array) ( $args['atts'] ?? [] ), true ), array_keys( $repeaters ) );
 
 		// A token's HTML; in a repeated group's row, $row is [ group, row key ] and its fields are named for the row
 		$closing = [];
@@ -340,6 +355,11 @@ class Renderer {
 					return (string) array_pop( $closing );
 
 				case 'info':
+					// A step's Back, Next or progress
+					if ( !isset( $fields[ $token['name'] ] ) && !$row ) {
+						return Steps::part( $form, $token['name'], $token['key'], !empty( $token['in_tag'] ) );
+					}
+
 					$field = $fields[ $token['name'] ] ?? null;
 					$type  = $field ? FieldRegistry::get( $field['type'] ) : null;
 					$info  = $type ? ( $type->info( $field, $values[ $token['name'] ] ?? '' )[ $token['key'] ] ?? null ) : null;
@@ -430,9 +450,15 @@ class Renderer {
 			$inputs .= sprintf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( (string) $value ) );
 		}
 
+		$theme = 'default' === $form->style() ? StyleManager::theme_styles() : [];
+
 		$classes = array_filter( [
 			'remaily',
 			'remaily--' . $form->style(),
+			// The default look leaves to the theme what its theme.json styles
+			!empty( $theme['fields'] ) ? 'remaily--theme-fields' : '',
+			!empty( $theme['select'] ) ? 'remaily--theme-select' : '',
+			!empty( $theme['button'] ) ? 'remaily--theme-button' : '',
 			// What "selector" stands for in the form's CSS and JavaScript
 			$form->hash() ? 'remaily-' . $form->hash() : '',
 			$form->config()['settings']['class'],
@@ -459,7 +485,7 @@ class Renderer {
 			esc_attr( (string) wp_json_encode( self::script_config( $form ), JSON_HEX_TAG | JSON_HEX_AMP ) ),
 			Field::html_attributes( $attrs ),
 			$inputs . self::alert_templates( $form ),
-			$html
+			self::draft_note( $form ) . $html
 		);
 	}
 
@@ -504,6 +530,8 @@ class Renderer {
 			// A repeated row's field: its own name, for the conditions
 			'data-remaily-name'  => $ctx['base'] ?? null,
 			'data-remaily-type'  => $field['type'],
+			// The form's draft leaves its value out
+			'data-remaily-no-draft' => $type->drafts() ? null : true,
 		], $type->wrapper_attributes( $field ) );
 
 		return '<span' . Field::html_attributes( $attrs ) . '>' . $inner . '</span>';
@@ -522,6 +550,35 @@ class Renderer {
 			'<div class="remaily-response" data-remaily-response role="status" aria-live="polite" aria-atomic="true">%s</div>',
 			$result ? self::response( $form, $result['status'], $result['message'] ) : ''
 		);
+	}
+
+	/**
+	 * The note of a form that keeps what visitors type (form/{style}/draft.php), hidden until the script brings a draft back
+	 *
+	 * @param Form $form Form
+	 *
+	 * @return string
+	 */
+	private static function draft_note( Form $form ) {
+		if ( empty( $form->config()['settings']['keep_draft'] ) ) {
+			return '';
+		}
+
+		return StyleManager::render_template( StyleManager::form_file( $form->style(), 'draft.php' ), [
+			'attributes' => Field::html_attributes( [
+				'class'              => 'remaily-draft',
+				'data-remaily-draft' => true,
+				'hidden'             => true,
+			] ),
+			'message'    => Messages::get( $form, 'draft_restored' ),
+			'clear'      => Messages::get( $form, 'draft_clear' ),
+			'button'     => Field::html_attributes( [
+				'type'                     => 'button',
+				'class'                    => 'remaily-draft__clear',
+				'data-remaily-draft-clear' => true,
+			] ),
+			'form'       => $form,
+		] );
 	}
 
 	/**
@@ -585,10 +642,22 @@ class Renderer {
 			$groups[ $name ] = $group;
 		}
 
-		return (array) apply_filters( 'remaily_script_config', [
+		$config = [
 			'groups'   => (object) $groups,
 			'messages' => Messages::for_form( $form ),
 			'redirect' => $form->config()['settings']['redirect'],
-		], $form );
+		];
+
+		// Views and starts counted by the page (Stats)
+		if ( Stats::counts( $form ) ) {
+			$config['stats'] = true;
+		}
+
+		// Where the draft is kept in the visitor's browser, and for how many days
+		if ( !empty( $form->config()['settings']['keep_draft'] ) && $form->hash() ) {
+			$config['draft'] = [ 'key' => 'remaily-draft-' . $form->hash(), 'days' => max( 1, (int) apply_filters( 'remaily_draft_days', 30, $form ) ) ];
+		}
+
+		return (array) apply_filters( 'remaily_script_config', $config, $form );
 	}
 }

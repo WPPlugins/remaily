@@ -4,6 +4,7 @@ namespace VLT\Remaily\Admin;
 
 use VLT\Remaily\Core\Assets;
 use VLT\Remaily\Core\Controls;
+use VLT\Remaily\Core\Secrets;
 
 if ( !defined( 'ABSPATH' ) ) {
 	exit;
@@ -65,6 +66,9 @@ class SettingsPage {
 	 *     @type callable|null   $validate    Post-processes the whole clean value (cross-field rules)
 	 *     @type string          $docs_url    Documentation link in the header ('' = none)
 	 *     @type string          $support_url Support link in the header ('' = none)
+	 *     @type callable|null   $badge       Returns a state beside the title of sections with secret controls:
+	 *                                        [ label, tone, text, url, link words ]; not a success, the text shows
+	 *                                        under the title with the link
 	 *     @type callable|null   $render      Prints the page instead: a dashboard that shows these settings (content())
 	 *                                        under its own header
 	 *     @type int             $priority    admin_menu priority
@@ -81,6 +85,7 @@ class SettingsPage {
 			'validate'    => null,
 			'docs_url'    => '',
 			'support_url' => '',
+			'badge'       => null,
 			'render'      => null,
 			'priority'    => 30,
 			'menu_title'  => $args['title'],
@@ -183,7 +188,23 @@ class SettingsPage {
 			$clean[ $section ] = Controls::sanitize( (array) ( $definition['fields'] ?? [] ), $input[ $section ] ?? ( $saved[ $section ] ?? [] ), (array) ( $saved[ $section ] ?? [] ) );
 		}
 
-		return $validate && $this->args['validate'] ? (array) call_user_func( $this->args['validate'], $clean ) : $clean;
+		if ( !$validate ) {
+			return $clean;
+		}
+
+		$clean = $this->args['validate'] ? (array) call_user_func( $this->args['validate'], $clean ) : $clean;
+
+		// Saved: the secrets go to WordPress's Secrets API, their marks to the option
+		return Settings::OPTION === $this->args['option'] ? Secrets::protect( $clean, $this->secrets() ) : $clean;
+	}
+
+	/**
+	 * The dotted paths of the page's secret controls, such as payments.stripe.secret
+	 *
+	 * @return string[]
+	 */
+	public function secret_paths() {
+		return $this->secrets();
 	}
 
 	/**
@@ -446,10 +467,10 @@ class SettingsPage {
 				<?php else : ?>
 				<div class="vlt-admin-header__links">
 					<?php if ( $this->args['docs_url'] ) : ?>
-						<a class="vlt-admin-header__link is-ghost" href="<?php echo esc_url( $this->args['docs_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Documentation', 'remaily' ); ?></a>
+						<a class="vlt-admin-header__link is-ghost" href="<?php echo esc_url( $this->args['docs_url'] ); ?>" target="_blank" rel="noopener"><?php Icons::the_glyph( 'book-open' ); ?><?php esc_html_e( 'Documentation', 'remaily' ); ?></a>
 					<?php endif; ?>
 					<?php if ( $this->args['support_url'] ) : ?>
-						<a class="vlt-admin-header__link is-brand" href="<?php echo esc_url( $this->args['support_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Get support', 'remaily' ); ?></a>
+						<a class="vlt-admin-header__link is-brand" href="<?php echo esc_url( $this->args['support_url'] ); ?>" target="_blank" rel="noopener"><?php Icons::the_glyph( 'life-buoy' ); ?><?php esc_html_e( 'Get support', 'remaily' ); ?></a>
 					<?php endif; ?>
 				</div>
 				<?php endif; ?>
@@ -506,7 +527,7 @@ class SettingsPage {
 
 				<div class="vlt-settings-page__save">
 					<span><?php esc_html_e( 'Changes apply after saving.', 'remaily' ); ?></span>
-					<button type="submit" class="vlt-settings-page__button is-primary"><?php esc_html_e( 'Save changes', 'remaily' ); ?></button>
+					<button type="submit" class="vlt-settings-page__button is-primary"><?php Icons::the_glyph( 'check' ); ?><?php esc_html_e( 'Save changes', 'remaily' ); ?></button>
 				</div>
 			</form>
 
@@ -582,6 +603,53 @@ class SettingsPage {
 	}
 
 	/**
+	 * A section's badge, when it has a secret control (whether keys are kept encrypted)
+	 *
+	 * @param string $section Section
+	 *
+	 * @return array|null [ label, tone, text, url, link words ]
+	 */
+	private function badge( $section ) {
+		if ( empty( $this->args['badge'] ) || !is_callable( $this->args['badge'] ) ) {
+			return null;
+		}
+
+		$has = array_filter( $this->secrets(), static fn( $path ) => 0 === strpos( $path, $section . '.' ) );
+
+		return $has ? array_pad( array_values( (array) call_user_func( $this->args['badge'] ) ), 5, '' ) : null;
+	}
+
+	/**
+	 * The badge beside a section's title
+	 *
+	 * @param array|null $badge badge()
+	 */
+	private function render_badge( $badge ) {
+		if ( $badge ) {
+			printf( '<span class="vlt-settings-page__status vlt-settings-page__badge is-%s" title="%s">%s</span>', esc_attr( sanitize_html_class( $badge[1] ) ), esc_attr( $badge[2] ), esc_html( $badge[0] ) );
+		}
+	}
+
+	/**
+	 * Under the title, while the badge isn't a success: what to do, and a link to do it
+	 *
+	 * @param array|null $badge badge()
+	 */
+	private function render_badge_note( $badge ) {
+		if ( !$badge || 'success' === $badge[1] ) {
+			return;
+		}
+		?>
+		<p class="vlt-settings-page__note is-<?php echo esc_attr( sanitize_html_class( $badge[1] ) ); ?>">
+			<?php echo esc_html( $badge[2] ); ?>
+			<?php if ( $badge[3] && $badge[4] ) : ?>
+				<a href="<?php echo esc_url( $badge[3] ); ?>"><?php echo esc_html( $badge[4] ); ?></a>
+			<?php endif; ?>
+		</p>
+		<?php
+	}
+
+	/**
 	 * A section: heading, notes, then its fields
 	 *
 	 * @param string $section Section
@@ -590,10 +658,11 @@ class SettingsPage {
 	private function render_section( $section, $open ) {
 		$definition = $this->sections()[ $section ];
 		$values     = $this->values();
+		$badge      = $this->badge( $section );
 		?>
 		<section class="vlt-settings-page__panel" id="vlt-settings-panel-<?php echo esc_attr( $section ); ?>" role="tabpanel" aria-labelledby="vlt-settings-tab-<?php echo esc_attr( $section ); ?>" tabindex="0"<?php echo $open ? '' : ' hidden'; ?>>
 			<div class="vlt-settings-page__head">
-				<h2><?php echo esc_html( $definition['title'] ); ?></h2>
+				<h2><?php echo esc_html( $definition['title'] ); ?><?php $this->render_badge( $badge ); ?></h2>
 				<?php
 				// The tab's page of the documentation ('docs'), else the documentation's start
 				$docs = (string) ( $definition['docs'] ?? $this->args['docs_url'] );
@@ -612,6 +681,8 @@ class SettingsPage {
 				?>
 				<p class="vlt-settings-page__note is-<?php echo esc_attr( $notice['type'] ?? 'info' ); ?>"><?php echo esc_html( $notice['text'] ); ?></p>
 			<?php endforeach; ?>
+
+			<?php $this->render_badge_note( $badge ); ?>
 
 			<?php $this->controls()->render_nodes( (array) ( $definition['fields'] ?? [] ), [ $section ], $values, true ); ?>
 		</section>

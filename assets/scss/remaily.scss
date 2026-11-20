@@ -19,6 +19,11 @@
 	align-items: flex-start;
 }
 
+// An Output stays in its sentence
+:where(.remaily-field--output) {
+	display: inline;
+}
+
 // A theme's margin on inputs (textarea { margin-bottom }) would stay inside the field and leave a gap under it; the
 // space between fields belongs to the markup around them
 .remaily-field > .remaily-control {
@@ -79,6 +84,8 @@
 :where(.remaily-flag__name) {
 	flex: 1;
 	min-inline-size: 0;
+	// The text's own line: the flag's line height of 1 would cut g, y and p at the clip
+	line-height: normal;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -123,7 +130,7 @@
 // card fields and buttons a narrow column
 :where(.remaily-payment) {
 	display: grid;
-	gap: 1rem;
+	gap: var(--remaily-payment-gap);
 	align-self: stretch;
 	min-inline-size: 0;
 }
@@ -135,7 +142,7 @@
 :where(.remaily-payment__actions) {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1rem;
+	gap: var(--remaily-payment-gap);
 	align-items: center;
 }
 
@@ -144,17 +151,18 @@
 :where(.remaily-payment__methods) {
 	display: flex;
 	flex-wrap: wrap;
-	gap: .5rem;
+	gap: var(--remaily-payment-method-gap);
 }
 
 :where(.remaily-payment__method) {
-	padding: .625em 1.125em;
+	padding: var(--remaily-payment-method-padding);
 	font: inherit;
 	color: inherit;
 	cursor: pointer;
 	background: transparent;
 	border: 1px solid var(--remaily-border, currentColor);
-	border-radius: var(--remaily-radius, 6px);
+	box-shadow: none;
+	border-radius: var(--remaily-button-radius, 6px);
 }
 
 :where(.remaily-payment__method):hover {
@@ -167,14 +175,14 @@
 }
 
 :where(.remaily-payment__method)[aria-pressed="true"] {
-	color: var(--remaily-accent);
-	border-color: var(--remaily-accent);
-	box-shadow: inset 0 0 0 1px var(--remaily-accent);
+	color: var(--remaily-payment-method-selected);
+	border-color: var(--remaily-payment-method-selected);
+	box-shadow: inset 0 0 0 1px var(--remaily-payment-method-selected);
 }
 
 :where(.remaily-payment__method):disabled {
 	cursor: progress;
-	opacity: .6;
+	opacity: var(--remaily-busy-opacity);
 }
 
 // The response: its icon beside the text, centered on the first line whatever the theme's line height.
@@ -182,36 +190,36 @@
 :where(.remaily-alert) {
 	display: flex;
 	align-items: flex-start;
-	gap: .625em;
-	padding: .875em 1em;
+	gap: var(--remaily-alert-gap);
+	padding: var(--remaily-alert-padding);
 	color: var(--remaily-danger);
-	background: color-mix(in srgb, var(--remaily-danger) 7%, transparent);
-	border: 1px solid color-mix(in srgb, var(--remaily-danger) 30%, transparent);
-	border-radius: var(--remaily-radius);
+	background: color-mix(in srgb, var(--remaily-danger) var(--remaily-alert-tint), transparent);
+	border: var(--remaily-alert-border-width) solid color-mix(in srgb, var(--remaily-danger) var(--remaily-alert-border-tint), transparent);
+	border-radius: var(--remaily-alert-radius);
 }
 
 :where(.remaily-alert--success) {
 	color: var(--remaily-success);
-	background: color-mix(in srgb, var(--remaily-success) 7%, transparent);
-	border-color: color-mix(in srgb, var(--remaily-success) 30%, transparent);
+	background: color-mix(in srgb, var(--remaily-success) var(--remaily-alert-tint), transparent);
+	border-color: color-mix(in srgb, var(--remaily-success) var(--remaily-alert-border-tint), transparent);
 }
 
 // The response: in from a few pixels below, out the same way ("hide the success message"), then form.js empties it
 @keyframes remaily-in {
 	from {
 		opacity: 0;
-		transform: translateY(4px);
+		transform: translateY(var(--remaily-motion-distance));
 	}
 }
 
 :where([data-remaily-response] > *) {
-	animation: remaily-in .2s cubic-bezier(.2, .7, .3, 1);
+	animation: remaily-in var(--remaily-motion) cubic-bezier(.2, .7, .3, 1);
 }
 
 :where([data-remaily-response].is-hiding > *) {
 	opacity: 0;
-	transform: translateY(4px);
-	transition: opacity .2s cubic-bezier(.4, 0, .6, 1), transform .2s cubic-bezier(.4, 0, .6, 1);
+	transform: translateY(var(--remaily-motion-distance));
+	transition: opacity var(--remaily-motion) cubic-bezier(.4, 0, .6, 1), transform var(--remaily-motion) cubic-bezier(.4, 0, .6, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -225,18 +233,106 @@
 	}
 }
 
+// A form in steps (steps.js): the steps not shown, and submit buttons until the last one; Back and Next stay hidden
+// without the script, every step shows
+[data-remaily-step-off] {
+	display: none !important;
+}
+
+// The step is focused once moved to (for screen readers), not outlined
+:where(.remaily-step:focus) {
+	outline: none;
+}
+
+// "Step 2 of 3" and its bar, --remaily-progress wide (progress.php)
+:where(.remaily-progress) {
+	display: grid;
+	gap: var(--remaily-progress-gap);
+	font-size: var(--remaily-progress-size);
+	color: var(--remaily-muted);
+}
+
+.remaily-progress[hidden] {
+	display: none;
+}
+
+:where(.remaily-progress__bar) {
+	display: block;
+	block-size: var(--remaily-progress-height);
+	overflow: hidden;
+	background: var(--remaily-progress-track);
+	border-radius: var(--remaily-progress-radius);
+
+	> span {
+		display: block;
+		inline-size: var(--remaily-progress, 0%);
+		block-size: 100%;
+		background: var(--remaily-progress-color);
+		border-radius: inherit;
+		transition: inline-size var(--remaily-progress-speed) cubic-bezier(.2, .7, .3, 1);
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+	}
+}
+
+// A draft put back (draft.php): a quiet note with its Start over link on the line
+:where(.remaily-draft) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--remaily-draft-gap);
+	padding: var(--remaily-draft-padding);
+	font-size: var(--remaily-draft-size);
+	background: var(--remaily-draft-bg);
+	border: var(--remaily-draft-border-width) solid var(--remaily-border);
+	border-radius: var(--remaily-radius);
+	animation: remaily-in var(--remaily-motion) cubic-bezier(.2, .7, .3, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+.remaily-draft[hidden] {
+	display: none;
+}
+
+:where(.remaily-draft__clear) {
+	padding: 0;
+	font: inherit;
+	color: var(--remaily-draft-link-color);
+	text-decoration: underline;
+	text-underline-offset: .15em;
+	background: none;
+	border: 0;
+	box-shadow: none;
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: none;
+	}
+
+	&:focus-visible {
+		outline: none;
+		border-radius: 2px;
+		box-shadow: var(--remaily-focus-ring);
+	}
+}
+
 // Logged-in users only: a note, not an error
 :where(.remaily-alert--locked) {
 	color: inherit;
-	background: color-mix(in srgb, currentColor 5%, transparent);
+	background: var(--remaily-note-bg);
 	border-color: var(--remaily-border);
 }
 
 :where(.remaily-alert__icon) {
 	flex: none;
-	inline-size: 1.25em;
-	block-size: 1.25em;
-	margin-block-start: calc((1lh - 1.25em) / 2);
+	inline-size: var(--remaily-alert-icon-size);
+	block-size: var(--remaily-alert-icon-size);
+	margin-block-start: calc((1lh - var(--remaily-alert-icon-size)) / 2);
 }
 
 .remaily__hp {
@@ -265,14 +361,14 @@ body:has([data-remaily-captcha="recaptcha"][data-badge="hide"]) .grecaptcha-badg
 .remaily.is-sending :is(.remaily-control--submit, [data-remaily-submit])::after {
 	content: "";
 	display: inline-block;
-	inline-size: 1em;
-	block-size: 1em;
-	margin-inline-start: .625em;
+	inline-size: var(--remaily-spinner-size);
+	block-size: var(--remaily-spinner-size);
+	margin-inline-start: var(--remaily-spinner-gap);
 	vertical-align: -.125em;
-	border: 2px solid currentColor;
+	border: var(--remaily-spinner-width) solid currentColor;
 	border-inline-end-color: transparent;
 	border-radius: 50%;
-	animation: remaily-spin .7s linear infinite;
+	animation: remaily-spin var(--remaily-spinner-speed) linear infinite;
 }
 
 @keyframes remaily-spin {
@@ -290,9 +386,112 @@ body:has([data-remaily-captcha="recaptcha"][data-badge="hide"]) .grecaptcha-badg
 // A repeated group: its rows one under another, then Add. No specificity, so a theme's rule wins
 :where(.remaily-repeater, .remaily-repeater__rows) {
 	display: grid;
-	gap: 1rem;
+	gap: var(--remaily-repeater-gap);
 }
 
 :where(.remaily-repeater__add) {
 	justify-self: start;
+}
+
+// Read by screen readers, not seen (a step announced as it shows)
+.remaily-sr {
+	position: absolute !important;
+	inline-size: 1px;
+	block-size: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+// A rating (Fields\Rating): icons that light up to the one picked, and to the one under the pointer. Each icon's
+// radio button lies over it, invisible: the keyboard and screen readers use it as any radio group
+:where(.remaily-rating) {
+	display: inline-flex;
+	align-items: center;
+	line-height: 0;
+}
+
+// No gap between icons, room inside each: the pointer between two is always on one of them
+:where(.remaily-rating__star) {
+	position: relative;
+	display: inline-flex;
+	margin: 0;
+	padding: 0 calc(var(--remaily-rating-size) * .08);
+	color: var(--remaily-rating-off);
+	cursor: pointer;
+	border-radius: 6px;
+	transition: color var(--remaily-transition), transform var(--remaily-transition);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.remaily-rating .remaily-rating__input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	margin: 0;
+	padding: 0;
+	cursor: pointer;
+	opacity: 0;
+	appearance: none;
+}
+
+:where(.remaily-rating__icon) {
+	display: block;
+	inline-size: var(--remaily-rating-size);
+	block-size: var(--remaily-rating-size);
+	pointer-events: none;
+}
+
+// Lit up to the one picked…
+.remaily-rating:has(:checked) .remaily-rating__star {
+	color: var(--remaily-rating-on);
+}
+
+.remaily-rating__star:has(:checked) ~ .remaily-rating__star {
+	color: var(--remaily-rating-off);
+}
+
+// …or, under the pointer, up to that one
+@media (hover: hover) {
+	// Only a star under the pointer counts: the row may be wider than its stars
+	.remaily-rating:has(.remaily-rating__star:hover) .remaily-rating__star {
+		color: var(--remaily-rating-on);
+	}
+
+	.remaily-rating .remaily-rating__star:hover ~ .remaily-rating__star {
+		color: var(--remaily-rating-off);
+	}
+
+	.remaily-rating__star:hover {
+		transform: scale(1.08);
+	}
+}
+
+.remaily-rating__star:active {
+	transform: scale(.94);
+}
+
+.remaily-rating__star:has(:focus-visible) {
+	outline: none;
+	box-shadow: var(--remaily-focus-ring);
+}
+
+// Required and left empty: the empty ones in the error color
+.remaily-rating:has([aria-invalid="true"]) {
+	--remaily-rating-off: color-mix(in srgb, var(--remaily-danger) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.remaily-rating__star {
+		transition: none;
+	}
+
+	.remaily-rating__star:hover,
+	.remaily-rating__star:active {
+		transform: none;
+	}
 }

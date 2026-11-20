@@ -6,7 +6,7 @@ import { Facet, StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import { __, sprintf } from '@wordpress/i18n';
 import { svg } from '../icons.js';
-import { TOKEN, isInfo, places, tagEndAt, typeOf } from '../state.js';
+import { TOKEN, isInfo, places, stepParts, tagEndAt, typeOf } from '../state.js';
 import { DROP_EVENTS, chipElement, drag } from './drag.js';
 
 export const infoFacet = Facet.define({
@@ -122,13 +122,15 @@ class Place extends WidgetType {
 		return !DROP_EVENTS.includes(event.type);
 	}
 }
-// [[name:key]]: a field's setting as text; a light chip, "name · Max size", that selects its field
+// [[name:key]]: a field's setting as text, or a step's Back, Next or progress; a light chip, "name · Max size", that
+// selects its field or step
 class InfoChip extends WidgetType {
-	constructor(inner, field) {
+	constructor(inner, field, group) {
 		super();
 		this.inner = inner;
 		[this.name, this.key] = inner.split(':');
-		this.label = typeOf(field?.type)?.info?.[this.key] || '';
+		this.step = !field && !!group?.step;
+		this.label = (this.step ? stepParts[this.key] : typeOf(field?.type)?.info?.[this.key]) || '';
 	}
 
 	eq(other) {
@@ -138,15 +140,20 @@ class InfoChip extends WidgetType {
 	toDOM(view) {
 		const el = chipElement('info', `${this.name} · ${this.label || this.key}`, `is-info${this.label ? '' : ' is-unknown'}`);
 
-		el.title = this.label
-			? /* translators: 1: setting, such as Max size, 2: field name */ sprintf( __( '%1$s of %2$s, as visitors read it. Change it in the field\'s settings.', 'remaily' ), this.label, this.name )
-			: __( 'No field, or nothing of it, has this name.', 'remaily' );
+		if (this.step) {
+			/* translators: 1: Back button, Next button or Progress, 2: step name */
+			el.title = sprintf( __( '%1$s of the step %2$s. Its words are in the step\'s settings.', 'remaily' ), this.label, this.name );
+		} else {
+			el.title = this.label
+				? /* translators: 1: setting, such as Max size, 2: field name */ sprintf( __( '%1$s of %2$s, as visitors read it. Change it in the field\'s settings.', 'remaily' ), this.label, this.name )
+				: __( 'No field or step, or nothing of it, has this name.', 'remaily' );
+		}
 
 		const wrap = wrapToken(el);
 
 		wrap.draggable = true;
 		wrap.addEventListener('mousedown', (e) => e.stopPropagation());
-		wrap.addEventListener('click', () => this.label && handlers(view).select?.('field', this.name));
+		wrap.addEventListener('click', () => this.label && handlers(view).select?.(this.step ? 'group' : 'field', this.name));
 		wrap.addEventListener('dblclick', () => handlers(view).removeAt?.(view.posAtDOM(wrap), this.inner));
 		wrap.addEventListener('dragstart', drag(view, wrap, this.inner.length + 4, false, true));
 
@@ -270,7 +277,7 @@ const boxStyle = ({ depth, opens, closes }) => {
 	].join(';');
 };
 function build(state) {
-	const { fields, selected } = state.facet(infoFacet);
+	const { fields, groups = {}, selected } = state.facet(infoFacet);
 	const doc = state.doc;
 	const text = doc.toString();
 	const decos = [];
@@ -306,7 +313,7 @@ function build(state) {
 			stack.push({ name, from });
 			decos.push(Decoration.replace({ widget: new GroupHead(name, selected?.kind === 'group' && selected.name === name, tagEndAt(text, from) >= 0) }).range(from, to));
 		} else if (isInfo(inner)) {
-			decos.push(Decoration.replace({ widget: new InfoChip(inner, fields[inner.split(':')[0]]) }).range(from, to));
+			decos.push(Decoration.replace({ widget: new InfoChip(inner, fields[inner.split(':')[0]], groups[inner.split(':')[0]]) }).range(from, to));
 		} else if (places[inner]) {
 			decos.push(Decoration.replace({ widget: new Place(inner, tagEndAt(text, from) >= 0) }).range(from, to));
 		} else {

@@ -12,7 +12,8 @@ if ( !defined( 'ABSPATH' ) ) {
 
 /**
  * Spam checks, run on every submission before anything else (remaily_spam): the honeypot, the time trap and the
- * rate limit (Settings → Spam), WordPress's Disallowed Comment Keys, the form's captcha, Akismet
+ * rate limit (Settings → Spam), WordPress's Disallowed Comment Keys, the form's captcha, Akismet, then the site's AI (last:
+ * it costs a request)
  */
 class Spam {
 	/**
@@ -47,7 +48,7 @@ class Spam {
 			return true;
 		}
 
-		foreach ( [ Honeypot::class, TimeTrap::class, Disallowed::class, RateLimit::class, Captcha::class, Akismet::class ] as $check ) {
+		foreach ( [ Honeypot::class, TimeTrap::class, Disallowed::class, RateLimit::class, Captcha::class, Akismet::class, AiCheck::class ] as $check ) {
 			if ( $check::is_spam( $submission ) ) {
 				do_action( 'remaily_spam_caught', $check, $submission );
 

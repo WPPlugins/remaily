@@ -128,6 +128,9 @@ class Rest {
 			return $form;
 		}
 
+		// The settings first: the revision wp_update_post() makes takes them with it
+		Config::save( $id, (array) $form['config'] );
+
 		$result = wp_update_post( wp_slash( [
 			'ID'           => $id,
 			'post_title'   => sanitize_text_field( (string) $form['title'] ),
@@ -142,7 +145,7 @@ class Rest {
 			return $result;
 		}
 
-		Config::save( $id, (array) $form['config'] );
+		delete_post_meta( $id, \VLT\Remaily\Forms\Presets::NEW_META );
 
 		do_action( 'remaily_saved_form', $id );
 
@@ -154,8 +157,9 @@ class Rest {
 
 		return rest_ensure_response( [
 			'status'   => get_post_status( $id ),
-			'template' => get_post_field( 'post_content', $id ),
-			'config'   => $config,
+			'template'  => get_post_field( 'post_content', $id ),
+			'config'    => $config,
+			'revisions' => \VLT\Remaily\Forms\Revisions::count( $id ),
 		] );
 	}
 

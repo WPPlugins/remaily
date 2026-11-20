@@ -12,7 +12,6 @@ if ( !defined( 'ABSPATH' ) ) {
 
 /**
  * "Describe your form": a form's markup and settings from a sentence, written by the AI connected to WordPress
- * (7.0+)
  *
  *     POST remaily/v1/describe { prompt, template, config }  →  { template, config, summary }
  *
@@ -33,7 +32,7 @@ class Describe {
 	 * @return bool
 	 */
 	public static function available() {
-		return function_exists( 'wp_ai_client_prompt' ) && true === wp_ai_client_prompt()->is_supported_for_text_generation();
+		return true === wp_ai_client_prompt()->is_supported_for_text_generation();
 	}
 
 	/**

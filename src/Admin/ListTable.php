@@ -3,13 +3,14 @@
 namespace VLT\Remaily\Admin;
 
 use VLT\Remaily\Core\Assets;
+use VLT\Remaily\Entries\Stats;
 
 if ( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Cells of the Contact Forms list: shortcode() (with a copy button) and note()
+ * Cells of the Contact Forms list: shortcode() (with a copy button), note() and stats()
  */
 class ListTable {
 	/**
@@ -53,8 +54,8 @@ class ListTable {
 	 * @return string
 	 */
 	public static function copy_icons() {
-		return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>'
-			. '<svg class="is-done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+		return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg>'
+			. '<svg class="is-done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10" /></svg>';
 	}
 
 	/**
@@ -66,6 +67,32 @@ class ListTable {
 	 */
 	public static function note( $note ) {
 		return '' !== trim( (string) $note ) ? '<span class="vlt-list-note">' . wp_kses_post( nl2br( $note ) ) . '</span>' : '<span class="vlt-list-note is-empty">—</span>';
+	}
+
+	/**
+	 * A form's sums: the share of views that sent it, then the counts
+	 *
+	 * @param array $stats Stats::get()
+	 *
+	 * @return string
+	 */
+	public static function stats( array $stats ) {
+		if ( !$stats['views'] && !$stats['sent'] ) {
+			return '<span class="vlt-list-note is-empty">—</span>';
+		}
+
+		return sprintf(
+			'<span class="vlt-list-stats"><strong>%1$s</strong> <span>%2$s</span></span>',
+			esc_html( Stats::percent( $stats['rate'] ) ),
+			esc_html( implode( ' · ', [
+				/* translators: %s: how many times the form was seen */
+				sprintf( _n( '%s view', '%s views', $stats['views'], 'remaily' ), number_format_i18n( $stats['views'] ) ),
+				/* translators: %s: how many visitors started filling in the form */
+				sprintf( _n( '%s started', '%s started', $stats['starts'], 'remaily' ), number_format_i18n( $stats['starts'] ) ),
+				/* translators: %s: how many messages the form sent */
+				sprintf( _n( '%s sent', '%s sent', $stats['sent'], 'remaily' ), number_format_i18n( $stats['sent'] ) ),
+			] ) )
+		);
 	}
 
 	/**

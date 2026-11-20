@@ -26,6 +26,8 @@ import { formCode, readFormCode } from './parts/form-code.js';
 import Header from './parts/header.js';
 import Palette from './parts/palette.js';
 import SaveButton from './parts/save-button.js';
+import StartFrom from './parts/start-from.js';
+import Revisions from './parts/revisions.js';
 
 const TABS = {
 	form: __( 'Form', 'remaily' ),
@@ -84,6 +86,8 @@ const App = () => {
 	const [source, setSource] = useState('html');
 	const sourceRef = useRef(null);
 	const [previewing, setPreviewing] = useState(false);
+	// Opened once: the Preview stays, hidden, so opening it again shows the last view at once
+	const [previewed, setPreviewed] = useState(false);
 	const [spaces, setSpaces] = useState(() => stored('spaces', 2));
 	const [menu, setMenu] = useState(null);
 	const [notice, setNotice] = useState(null);
@@ -93,6 +97,15 @@ const App = () => {
 	const [describing, setDescribing] = useState(false);
 	// The form before the last Describe, for Undo
 	const [beforeAi, setBeforeAi] = useState(null);
+	// A new form, never saved: the ready forms it can start from (Presets::editor()), and the one it shows
+	const [presets, setPresets] = useState(() => data.presets || []);
+	// { count, url }: WordPress's Revisions screen, from the second save on
+	// How many saves History has: it shows from the second
+	const [revisions, setRevisions] = useState(() => data.revisions || 0);
+	// A save put back: the reload that follows doesn't ask about leaving
+	const leaving = useRef(false);
+	const [comparing, setComparing] = useState(false);
+	const [preset, setPreset] = useState(() => (data.presets || []).find((p) => p.template === initial.template)?.name || '');
 	const code = useRef(null);
 	const foot = useRef(null);
 	const [stuck, setStuck] = useState(false);
@@ -135,7 +148,7 @@ const App = () => {
 
 	useEffect(() => {
 		const warn = (event) => {
-			if (dirty) {
+			if (dirty && !leaving.current) {
 				event.preventDefault();
 				event.returnValue = '';
 			}
@@ -186,6 +199,8 @@ const App = () => {
 			setDoc((d) => (d === current ? next : d));
 			setSaved(next);
 			setStatus(res.status);
+			setPresets([]);
+			setRevisions(res.revisions || revisions);
 			say('draft' === res.status ? __( 'Saved as a draft. It shows on the site once you publish it.', 'remaily' ) : __( 'Saved.', 'remaily' ));
 		} catch (err) {
 			say(err.message || __( "Couldn't save. Please try again.", 'remaily' ), 'error');
@@ -234,6 +249,8 @@ const App = () => {
 
 	const ungroup = (name) => {
 		code.current.ungroup(name);
+		// A step's Back, Next and progress go with it
+		code.current.removeTokens(name);
 		setConfig((c) => {
 			const groups = { ...c.groups };
 
@@ -289,9 +306,13 @@ const App = () => {
 
 	const selectFromFrame = useCallback((name) => handlers.select('field', name), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-	const copyShortcode = () => {
-		navigator.clipboard?.writeText(`[remaily id="${initial.hash}"]`).then(() => say(__( 'Shortcode copied.', 'remaily' )));
-	};
+	// Copied: the button shows a tick (Header); a browser that won't copy says so
+	const copyShortcode = () =>
+		(navigator.clipboard ? navigator.clipboard.writeText(`[remaily id="${initial.hash}"]`) : Promise.reject()).catch(() => {
+			say(__( 'Your browser only copies on https or localhost. Select the shortcode and copy it.', 'remaily' ), 'error');
+
+			return Promise.reject();
+		});
 
 	// Copy to another site (Advanced tab), read back by pasteCode() on the other site
 	const shareCode = useMemo(() => formCode(doc, extraTabs.map((tab) => tab.id)), [doc, extraTabs]);
@@ -341,6 +362,23 @@ const App = () => {
 		setSelected(null);
 		setDescribing(false);
 		say(summary || __( 'The form is updated.', 'remaily' ));
+	};
+
+	// Another ready form in place of this one; what was changed in the code since the last pick is asked about first
+	const startFrom = (next) => {
+		const current = docRef.current;
+		const from = presets.find((p) => p.name === preset);
+
+		// eslint-disable-next-line no-alert
+		if (current.template !== (from?.template ?? initial.template) && !window.confirm(__( 'Start over from this form? Your changes to the form are lost.', 'remaily' ))) {
+			return;
+		}
+
+		code.current.replace(next.template);
+		setDoc((d) => ({ ...d, title: !from || d.title === from.title ? next.title : d.title, template: next.template, config: structuredClone(next.config) }));
+		setPreset(next.name);
+		setSelected(null);
+		setBeforeAi(null);
 	};
 
 	const undoAi = () => {
@@ -421,6 +459,7 @@ const App = () => {
 				onRename={(to) => renameItem('group', name, to)}
 				onUngroup={() => ungroup(name)}
 				onBack={() => setSelected(null)}
+				onInsert={(text) => code.current.insertText(text)}
 			/>
 		);
 	}
@@ -496,7 +535,10 @@ const App = () => {
 				warn={{ mail: problems.length > 0, form: inTags.length > 0 }}
 				changed={changed}
 				onCopy={copyShortcode}
-				onPreview={() => setPreviewing(true)}
+				onPreview={() => {
+					setPreviewing(true);
+					setPreviewed(true);
+				}}
 			>
 				<SaveButton saving={saving} open={saveMenu === 'head'} onToggle={() => setSaveMenu(saveMenu === 'head' ? false : 'head')} onSave={save} up={false} status={status} />
 			</Header>
@@ -517,7 +559,6 @@ const App = () => {
 								</button>
 							))}
 						</span>
-						<code className="remaily-workspace__code">{`[remaily id="${initial.hash}"]`}</code>
 						<div className="remaily-workspace__tools">
 							{[2, 4].map((n) => (
 								<button
@@ -551,6 +592,7 @@ const App = () => {
 							)}
 						</div>
 					</div>
+					{'html' === source && presets.length > 0 && <StartFrom presets={presets} current={preset} onPick={startFrom} />}
 					{inTags.length > 0 && (
 						<p className="remaily-workspace__problem" role="alert">
 							<Icon name="warning" />
@@ -567,6 +609,7 @@ const App = () => {
 							value={initial.template}
 							onChange={(template) => setDoc((d) => ({ ...d, template }))}
 							fields={fields}
+							groups={groups}
 							selected={selected}
 							spaces={spaces}
 							handlers={handlers}
@@ -604,9 +647,18 @@ const App = () => {
 					{hint}
 				</p>
 				<div className="remaily-foot__actions">
-					<button type="button" className="remaily-foot__trash" onClick={trash}>
-						{__( 'Move to trash', 'remaily' )}
-					</button>
+					<span className="remaily-foot__more">
+						{revisions > 1 && (
+							<button type="button" className="remaily-foot__link" title={__( 'History', 'remaily' )} onClick={() => setComparing(true)}>
+								<Icon name="history" />
+								<span className="remaily-foot__label">{__( 'History', 'remaily' )}</span>
+							</button>
+						)}
+						<button type="button" className="remaily-foot__link is-danger" title={__( 'Move to trash', 'remaily' )} onClick={trash}>
+							<Icon name="trash" />
+							<span className="remaily-foot__label">{__( 'Move to trash', 'remaily' )}</span>
+						</button>
+					</span>
 					<SaveButton saving={saving} open={saveMenu === 'foot'} onToggle={() => setSaveMenu(saveMenu === 'foot' ? false : 'foot')} onSave={save} up={true} status={status} />
 				</div>
 			</footer>
@@ -623,9 +675,11 @@ const App = () => {
 				/>
 			)}
 
+			{comparing && <Revisions id={initial.id} dirty={dirty} onRestored={() => (leaving.current = true)} onClose={() => setComparing(false)} />}
 			{describing && <Describe doc={doc} onApply={applyAi} onClose={() => setDescribing(false)} />}
-			{previewing && (
+			{(previewing || previewed) && (
 				<Preview
+					open={previewing}
 					doc={doc}
 					selected={selected}
 					onSelect={(name) => {

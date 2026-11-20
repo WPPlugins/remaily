@@ -34,6 +34,22 @@ $list-colors: (
 	.column-remaily_shortcode {
 		width: 240px;
 	}
+
+	.column-remaily_stats {
+		width: 170px;
+	}
+}
+
+/* A form's sums: the share sent, the counts under it */
+.vlt-list-stats {
+	strong {
+		display: block;
+		font-size: 14px;
+	}
+
+	span {
+		color: #646970;
+	}
 }
 
 /* Shortcode: as wide as its text (fades out only when the column is narrower), copied whole by the icon */
@@ -137,7 +153,7 @@ $list-colors: (
 		width: 7px;
 		height: 7px;
 		vertical-align: 2px;
-		background: #1b2aff;
+		background: $brand;
 		border-radius: 50%;
 		margin-inline-end: 7px;
 	}
@@ -151,6 +167,12 @@ $list-colors: (
 	background: #fcf0f1;
 	border-radius: 3px;
 	margin-inline-start: 8px;
+
+	// The AI's topic of an entry: a quiet pill, not the red of a problem
+	&.is-topic {
+		color: #3c434a;
+		background: #f0f0f1;
+	}
 }
 
 /* One entry (Admin/EntryView.php), on the settings card */
@@ -184,12 +206,6 @@ $list-colors: (
 .remaily-entry__actions {
 	display: flex;
 	gap: 8px;
-}
-
-.vlt-settings-page__button.is-danger:hover {
-	color: #fff;
-	background: #d63638;
-	border-color: #d63638;
 }
 
 .remaily-entry__values {
@@ -292,6 +308,58 @@ $list-colors: (
 	font-weight: 600;
 }
 
+/* The site's AI on an entry (Entries/Insights.php): its summary, its buttons, the reply's draft */
+.remaily-entry__ai {
+	display: grid;
+	gap: 12px;
+	margin-top: 8px;
+
+	p {
+		margin: 0;
+	}
+
+	[hidden] {
+		display: none;
+	}
+}
+
+.remaily-entry__summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: baseline;
+	font-size: 14px;
+}
+
+.remaily-entry__ai-buttons,
+.remaily-entry__reply p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.remaily-entry__summary .remaily-entry-flag {
+	margin-inline-start: 0;
+}
+
+.remaily-entry__ai-status {
+	color: var(--muted, #646970);
+}
+
+.remaily-entry__reply {
+	display: grid;
+	gap: 8px;
+
+	textarea {
+		width: 100%;
+		min-height: 160px;
+		font-family: inherit;
+		font-size: 14px;
+		line-height: 1.5;
+	}
+}
+
 /* The wordpress.org review request (Admin/ReviewNotice.php): the logo beside the stars, text and buttons */
 .remaily-review.notice {
 	display: flex;
@@ -338,11 +406,229 @@ $list-colors: (
 	padding-top: 6px;
 }
 
-// A UI icon (Admin::glyph(): Lucide through the page's sprite), sized as the dashicon it stands for
+// A UI icon (Admin::glyph(): Tabler through the page's sprite), sized as the dashicon it stands for
 .remaily-glyph {
 	display: inline-block;
 	flex: none;
 	width: 18px;
 	height: 18px;
 	vertical-align: middle;
+}
+
+/* An entry's star, status and notes (Entries\Workflow) */
+.remaily-handle {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-top: 10px;
+}
+
+// The star: an outline, filled in the accent once given
+.remaily-star {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	color: #a7aaad;
+	vertical-align: middle;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	transition: color .15s, background-color .15s;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: #dba617;
+		background: #f6f7f7;
+		outline: none;
+	}
+
+	&.is-on {
+		color: #dba617;
+
+		svg path {
+			fill: currentColor;
+		}
+	}
+}
+
+// The status: a select that looks like its pill
+// Above WordPress's own select styles (.wp-admin select): no grey frame, the badge's color only
+.wp-admin select.remaily-status {
+	width: auto;
+	height: 26px;
+	min-height: 0;
+	padding: 0 26px 0 10px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	border: 0;
+	border-radius: 13px;
+	box-shadow: none;
+	background-position: right 8px center;
+	background-size: 12px;
+
+	&:hover,
+	&:focus {
+		color: inherit;
+		outline: none;
+		box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 25%, transparent);
+	}
+}
+
+.remaily-status-pill {
+	display: inline-block;
+	padding: 2px 8px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 18px;
+	vertical-align: middle;
+	border-radius: 10px;
+}
+
+.wp-admin :is(select.remaily-status, .remaily-status-pill) {
+	color: #1d2327;
+	background-color: #f0f0f1;
+
+	&.is-new {
+		color: $brand;
+		background-color: color-mix(in srgb, #{$brand} 8%, #fff);
+	}
+
+	&.is-progress {
+		color: #8a5a00;
+		background-color: #fcf3dc;
+	}
+
+	&.is-closed {
+		color: #00713c;
+		background-color: #e7f6ec;
+	}
+}
+
+.wp-list-table .column-remaily_status {
+	width: 170px;
+	white-space: nowrap;
+}
+
+.remaily-notes {
+	display: grid;
+	gap: 12px;
+}
+
+.remaily-notes__list {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+
+	&:empty {
+		display: none;
+	}
+}
+
+.remaily-notes__item {
+	position: relative;
+	padding: 10px 40px 10px 14px;
+	margin: 0;
+	background: #f6f7f7;
+	border-radius: 6px;
+
+	p {
+		margin: 0;
+	}
+}
+
+.remaily-notes__meta {
+	margin-bottom: 4px !important;
+	font-size: 12px;
+	color: var(--muted, #646970);
+
+	strong {
+		color: #1d2327;
+	}
+}
+
+.remaily-notes__delete {
+	position: absolute;
+	top: 8px;
+	inset-inline-end: 8px;
+	display: inline-flex;
+	padding: 4px;
+	color: #a7aaad;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+
+	svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: #d63638;
+		outline: none;
+	}
+}
+
+.remaily-notes__add {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+
+	textarea {
+		width: 100%;
+	}
+}
+
+/* Print: the entry alone, without the admin around it or its buttons */
+@media print {
+	#adminmenumain,
+	#wpadminbar,
+	#wpfooter,
+	#screen-meta-links,
+	.notice,
+	.vlt-admin-header,
+	.remaily-entry__actions,
+	.remaily-notes__add,
+	.remaily-notes__delete,
+	.remaily-entry__ai-buttons,
+	.remaily-star:not(.is-on) {
+		display: none !important;
+	}
+
+	#wpcontent,
+	#wpbody-content {
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+
+	.remaily-entry .vlt-settings-page__card {
+		border: 0;
+		box-shadow: none;
+	}
+
+	html,
+	body,
+	#wpwrap {
+		background: #fff !important;
+	}
+
+	select.remaily-status {
+		appearance: none;
+		padding-inline-end: 10px;
+		background-image: none;
+	}
 }

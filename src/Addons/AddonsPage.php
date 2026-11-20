@@ -69,6 +69,16 @@ class AddonsPage {
 				'icon'        => Icons::icon( 'bookings' ),
 				'color'       => '#e8f7ff',
 			],
+			'post-submissions' => [
+				'name'        => __( 'Post Submissions', 'remaily' ),
+				'description' => __( 'Turn what people send into posts of any post type, pending your review: title, content, featured image, categories and custom fields from the form. For events, listings, jobs, guest posts and more.', 'remaily' ),
+				'premium'     => true,
+				'category'    => __( 'Content', 'remaily' ),
+				'tags'        => [ __( 'Posts', 'remaily' ), __( 'Custom post types', 'remaily' ), __( 'Moderation', 'remaily' ) ],
+				'url'         => 'https://vlthemes.gumroad.com/l/remaily-post-submissions-addon',
+				'icon'        => Icons::icon( 'post-submissions' ),
+				'color'       => '#f3eaff',
+			],
 			'google-sheets' => [
 				'name'        => 'Google Sheets',
 				'description' => __( 'Every message lands in your Google Sheets spreadsheet as a row, a column per field. Send the entries you already have with one click.', 'remaily' ),
@@ -229,16 +239,6 @@ class AddonsPage {
 				'icon'        => Icons::icon( 'robokassa' ),
 				'color'       => '#eef7ee',
 			],
-			'rating' => [
-				'name'        => __( 'Star rating', 'remaily' ),
-				'description' => __( 'Ask people to rate you, a product or a visit with stars they click. From one to ten stars, the built-in star or your own SVG icon, and the mail shows ★★★★☆ 4/5.', 'remaily' ),
-				'premium'     => false,
-				'category'    => __( 'Fields', 'remaily' ),
-				'tags'        => [ __( 'Reviews', 'remaily' ), __( 'Feedback', 'remaily' ), __( 'Stars', 'remaily' ) ],
-				'url'         => 'https://vlthemes.gumroad.com/l/remaily-rating-addon',
-				'icon'        => Icons::icon( 'rating' ),
-				'color'       => '#eef0ff',
-			],
 			'suggested-answers' => [
 				'name'        => __( 'Suggested answers', 'remaily' ),
 				'description' => __( 'While visitors type their question, articles from your site or your docs that may answer it show under the form. Fewer questions reach you, and the mail says which articles didn\'t help.', 'remaily' ),
@@ -313,16 +313,45 @@ class AddonsPage {
 	}
 
 	/**
-	 * Add-ons in the plugin's menu, after Settings
+	 * Whether Add-ons is in the plugin's menu. A theme that installs Re:Maily for its buyers can leave it out; the page
+	 * stays, opened from its links (an add-on's note):
+	 *
+	 *     add_filter( 'remaily_show_addons', '__return_false' );
+	 *
+	 * @return bool
+	 */
+	public static function in_menu() {
+		return (bool) apply_filters( 'remaily_show_addons', true );
+	}
+
+	/**
+	 * The page's address
+	 *
+	 * @param string $addon An add-on's window to open on it
+	 *
+	 * @return string
+	 */
+	public static function url( $addon = '' ) {
+		return admin_url( 'admin.php?page=' . self::PAGE ) . ( '' !== $addon ? '#' . sanitize_key( $addon ) : '' );
+	}
+
+	/**
+	 * Add-ons in the plugin's menu, after Settings, unless remaily_show_addons leaves it out of the menu
 	 */
 	public static function menu() {
-		self::$hook = (string) add_submenu_page( Admin::LIST_PAGE, __( 'Add-ons', 'remaily' ), __( 'Add-ons', 'remaily' ), 'manage_options', self::PAGE, [ __CLASS__, 'render' ] );
+		// Out of the menu: under the editor's hidden parent, so the page still opens and keeps the Contact Form menu open
+		$parent     = self::in_menu() ? Admin::LIST_PAGE : Admin::HIDDEN_PARENT;
+		self::$hook = (string) add_submenu_page( $parent, __( 'Add-ons', 'remaily' ), __( 'Add-ons', 'remaily' ), 'manage_options', self::PAGE, [ __CLASS__, 'render' ] );
 	}
 
 	/**
 	 * Add-ons stands out in the menu on every screen: a few lines inline with WordPress's menu styles, no request
 	 */
 	public static function menu_style() {
+		if ( !self::in_menu() ) {
+			return;
+		}
+
 		// The menu's own id: the color schemes' submenu rules come later and are as specific otherwise
 		$link = '#adminmenu #toplevel_page_edit-post_type-' . PostType::NAME . ' .wp-submenu a[href$="page=' . self::PAGE . '"]';
 
@@ -374,6 +403,7 @@ class AddonsPage {
 		$glyphs = [
 			__( 'Fields', 'remaily' )          => 'type',
 			__( 'Spreadsheets', 'remaily' )    => 'layout-grid',
+			__( 'Content', 'remaily' )         => 'file-text',
 			__( 'Analytics', 'remaily' )       => 'gauge',
 			__( 'Messengers', 'remaily' )      => 'message-square',
 			__( 'Support', 'remaily' )         => 'inbox',
@@ -564,7 +594,7 @@ class AddonsPage {
 					<?php // What a filter or search that finds nothing shows (admin-addons.js picks the words) ?>
 					<div class="remaily-addons__empty" data-remaily-empty hidden>
 						<span data-for="search"><?php Icons::the_glyph( 'search-x' ); ?></span>
-						<span data-for="none"><?php Icons::the_glyph( 'package-check' ); ?></span>
+						<span data-for="none"><?php Icons::the_glyph( 'search-x' ); ?></span>
 						<h3 data-for="search"><?php esc_html_e( 'No add-on found', 'remaily' ); ?></h3>
 						<?php /* translators: %s: what was searched for */ ?>
 						<p data-for="search" data-text="<?php esc_attr_e( 'Nothing matches “%s”. Try another word, or look at all add-ons.', 'remaily' ); ?>"></p>

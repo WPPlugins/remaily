@@ -7,8 +7,8 @@ if ( !defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Admin icons: brand logos (assets/icons/, and an add-on's own through remaily_logos) and UI icons (Lucide,
- * assets/icons/lucide/), each sent once per page in an inline sprite, and the Re:Maily logo
+ * Admin icons: brand logos (assets/icons/, and an add-on's own through remaily_logos) and UI icons (Tabler, MIT,
+ * assets/icons/tabler/), each sent once per page in an inline sprite, and the Re:Maily logo
  */
 class Icons {
 	/**
@@ -31,6 +31,44 @@ class Icons {
 		return REMAILY_URL . 'assets/icons/logo.webp';
 	}
 
+	// The collection Re:Maily's icons are registered in (WordPress's icon API)
+	const COLLECTION = 'remaily';
+
+	/**
+	 * Register the UI icons (assets/icons/tabler/, Tabler) and the menu's logo with WordPress's icon API, not shown in
+	 * the editor's icon picker: glyph() and the menu draw them through it
+	 */
+	public static function register() {
+		if ( !function_exists( 'wp_register_icon_collection' ) ) {
+			return;
+		}
+
+		wp_register_icon_collection( self::COLLECTION, [ 'label' => 'Re:Maily', 'public' => false ] );
+
+		foreach ( glob( REMAILY_PATH . 'assets/icons/tabler/*.svg' ) ?: [] as $file ) {
+			$name = basename( $file, '.svg' );
+
+			wp_register_icon( self::COLLECTION . '/' . $name, [ 'label' => ucfirst( str_replace( '-', ' ', $name ) ), 'file_path' => $file ] );
+		}
+
+		// No fill of its own: the menu's color (currentColor), on hover and on the open page too
+		wp_register_icon( self::COLLECTION . '/menu', [ 'label' => 'Re:Maily', 'content' => (string) preg_replace( '/\sfill="[^"]*"/', '', self::svg( 'menu' ) ) ] );
+	}
+
+	/**
+	 * The menu's icon: the registered logo (icon names in the menu: WordPress 7.2), else the logo as a data URI that
+	 * WordPress paints
+	 *
+	 * @return string
+	 */
+	public static function menu_icon() {
+		if ( function_exists( 'wp_is_valid_icon_name' ) && '' !== wp_get_icon( self::COLLECTION . '/menu' ) ) {
+			return self::COLLECTION . '/menu';
+		}
+
+		return 'data:image/svg+xml;base64,' . base64_encode( self::svg( 'menu' ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the menu icon
+	}
+
 	/**
 	 * Icons used on this page, printed once as a sprite in the footer (sprite())
 	 *
@@ -39,7 +77,8 @@ class Icons {
 	private static $icons = [];
 
 	/**
-	 * An icon of assets/icons/: a <use> of the page's sprite, so each is sent once and nothing more is loaded
+	 * A logo of assets/icons/ (Stripe, a captcha, an add-on): a <use> of the page's sprite, so each is sent once and
+	 * nothing more is loaded; their colors and gradients are more than WordPress's icon API keeps
 	 *
 	 * @param string $name File name without .svg
 	 *
@@ -62,8 +101,8 @@ class Icons {
 	}
 
 	/**
-	 * A UI icon: one of assets/icons/lucide/ (Lucide, lucide.dev) through the sprite, an add-on's own SVG markup, else a
-	 * dashicon of that name
+	 * A UI icon: one of assets/icons/tabler/ (Tabler, tabler.io) drawn by WordPress's icon API (register()), else
+	 * from its file (where that API keeps less of an SVG, or has none), an add-on's own SVG markup, else a dashicon
 	 *
 	 * @param string $name  Icon name (settings, shield, credit-card…)
 	 * @param string $class More classes
@@ -76,14 +115,39 @@ class Icons {
 			return (string) preg_replace( '/^\s*<svg\b/', '<svg class="remaily-svg remaily-glyph' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" aria-hidden="true" focusable="false"', (string) $name, 1 );
 		}
 
-		$name = sanitize_key( $name );
-		$svg  = self::icon( $name );
+		$name    = sanitize_key( $name );
+		$classes = 'remaily-svg remaily-glyph' . ( $class ? ' ' . $class : '' );
+		$svg     = '' !== $name && function_exists( 'wp_get_icon' ) ? wp_get_icon( self::COLLECTION . '/' . $name, [ 'size' => null, 'class' => $classes ] ) : '';
 
 		if ( '' !== $svg ) {
-			return str_replace( 'class="remaily-svg"', 'class="remaily-svg remaily-glyph' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '"', $svg );
+			return $svg;
+		}
+
+		$file = self::ui( $name );
+
+		if ( '' !== $file ) {
+			return (string) preg_replace( '/^\s*<svg\b/', '<svg class="' . esc_attr( $classes ) . '" aria-hidden="true" focusable="false"', $file, 1 );
 		}
 
 		return '' === $name ? '' : '<span class="dashicons dashicons-' . esc_attr( $name ) . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" aria-hidden="true"></span>';
+	}
+
+	/**
+	 * A UI icon's SVG from its file, read once a request
+	 *
+	 * @param string $name Icon name
+	 *
+	 * @return string '' when there is none
+	 */
+	private static function ui( $name ) {
+		static $read = [];
+
+		if ( !isset( $read[ $name ] ) ) {
+			$file          = REMAILY_PATH . 'assets/icons/tabler/' . $name . '.svg';
+			$read[ $name ] = '' !== $name && is_file( $file ) ? trim( (string) file_get_contents( $file ) ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file
+		}
+
+		return $read[ $name ];
 	}
 
 	/**
@@ -99,7 +163,7 @@ class Icons {
 	}
 
 	/**
-	 * The whole SVG of assets/icons/ or assets/icons/lucide/ (the menu's icon, a data URI)
+	 * The whole SVG of assets/icons/ or assets/icons/tabler/ (the menu's icon, a data URI)
 	 *
 	 * @param string $name File name without .svg
 	 *
@@ -114,7 +178,7 @@ class Icons {
 			return trim( (string) file_get_contents( $added ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file
 		}
 
-		foreach ( [ 'assets/icons/', 'assets/icons/lucide/' ] as $dir ) {
+		foreach ( [ 'assets/icons/', 'assets/icons/tabler/' ] as $dir ) {
 			$file = REMAILY_PATH . $dir . sanitize_key( $name ) . '.svg';
 
 			if ( is_file( $file ) ) {
@@ -161,7 +225,7 @@ class Icons {
 			}
 
 			$box   = preg_match( '/viewBox="([^"]+)"/', $parts[1], $match ) ? $match[1] : '0 0 24 24';
-			// The root's paint (a Lucide icon's stroke) goes to its symbol
+			// The root's paint (a UI icon's stroke) goes to its symbol
 			$fill  = preg_match_all( '/\s((?:fill|stroke|stroke-width|stroke-linecap|stroke-linejoin)="[^"]+")/', $parts[1], $match ) ? ' ' . implode( ' ', $match[1] ) : '';
 			$inner = preg_replace( [ '/\bid="([^"]+)"/', '/url\(#([^)]+)\)/', '/href="#([^"]+)"/' ], [ 'id="' . $name . '-$1"', 'url(#' . $name . '-$1)', 'href="#' . $name . '-$1"' ], $parts[2] );
 

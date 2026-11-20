@@ -85,9 +85,11 @@ export const pairedGroups = EditorState.transactionFilter.of((tr) => {
 				return to - from === token[0].length && doc.sliceString(from, to) === token[0] ? { from, to } : null;
 			};
 			const closing = kept(m);
+			// Renamed: another opening in its place, which keeps the closing
+			const renamed = () => /^\[\[group:[a-z][a-z0-9_-]*\]\]$/.test(doc.sliceString(tr.changes.mapPos(open.index, -1), tr.changes.mapPos(open.index + open[0].length, 1)));
 
 			// Its opening went, its closing is still there
-			if (!kept(open) && closing) {
+			if (!kept(open) && closing && !renamed()) {
 				const { from, to } = closing;
 				const line = doc.lineAt(from);
 				const alone = '' === (line.text.slice(0, from - line.from) + line.text.slice(to - line.from)).trim();

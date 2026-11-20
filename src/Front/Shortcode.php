@@ -37,7 +37,7 @@ class Shortcode {
 			'html_id' => '',
 		], $all, self::TAG );
 
-		// The other attributes fill fields set to "Fill from: Shortcode attribute"
+		// The other attributes fill fields whose default value comes from a shortcode attribute
 		return Renderer::render( (string) ( $atts['form'] ?: $atts['id'] ), [
 			'class'   => $atts['class'],
 			'html_id' => $atts['html_id'],

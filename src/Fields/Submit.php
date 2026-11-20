@@ -45,6 +45,11 @@ class Submit extends Field {
 
 		unset( $attrs['name'], $attrs['required'], $attrs['aria-invalid'], $attrs['aria-describedby'] );
 
+		// In the default look of a theme whose theme.json styles buttons: the theme's button
+		if ( 'default' === ( $field['style'] ?: $ctx['form']->style() ) && \VLT\Remaily\Front\StyleManager::theme_styles()['button'] ) {
+			$attrs['class'] .= ' wp-element-button';
+		}
+
 		if ( 'a' === $field['tag'] ) {
 			return '<a href="#" role="button"' . self::html_attributes( $attrs + [ 'data-remaily-submit' => true ] ) . '>' . $label . '</a>';
 		}

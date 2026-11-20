@@ -118,7 +118,7 @@ class Transfer {
 						?>
 					</span>
 				</p>
-				<button type="submit" class="vlt-settings-page__button is-primary" <?php disabled( !$ids ); ?>><?php esc_html_e( 'Download forms', 'remaily' ); ?></button>
+				<button type="submit" class="vlt-settings-page__button is-primary" <?php disabled( !$ids ); ?>><?php Icons::the_glyph( 'download' ); ?><?php esc_html_e( 'Download forms', 'remaily' ); ?></button>
 			</form>
 
 			<form class="remaily-transfer__col" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
@@ -134,7 +134,7 @@ class Transfer {
 					<input type="checkbox" name="replace" value="1">
 					<span><?php esc_html_e( 'Replace forms with the same shortcode (off: copies with a new one)', 'remaily' ); ?></span>
 				</label>
-				<button type="submit" class="vlt-settings-page__button is-primary"><?php esc_html_e( 'Import forms', 'remaily' ); ?></button>
+				<button type="submit" class="vlt-settings-page__button is-primary"><?php Icons::the_glyph( 'upload' ); ?><?php esc_html_e( 'Import forms', 'remaily' ); ?></button>
 			</form>
 		</div>
 		<?php

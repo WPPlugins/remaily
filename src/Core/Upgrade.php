@@ -27,7 +27,9 @@ class Upgrade {
 	 * @return array [ version => callable ]
 	 */
 	private static function steps() {
-		return [];
+		return [
+			'1.0.1' => [ \VLT\Remaily\Entries\Stats::class, 'install' ],
+		];
 	}
 
 	/**

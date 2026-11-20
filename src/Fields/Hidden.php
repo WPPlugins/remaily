@@ -15,11 +15,16 @@ class Hidden extends Field {
 	}
 
 	public function label() {
-		return __( 'Hidden', 'remaily' );
+		return _x( 'Hidden', 'field type', 'remaily' );
+	}
+
+	// Left out of the form's draft: its value comes from the page
+	public function drafts() {
+		return false;
 	}
 
 	public function tip() {
-		return __( 'Sent with the message, never shown. For example, fill it from the URL parameter utm_source to see where visitors came from.', 'remaily' );
+		return __( 'Sent with the message, never shown. For example, a value of {get:utm_source} shows where visitors came from.', 'remaily' );
 	}
 
 	protected function sanitize_own( array $clean, array $field ) {

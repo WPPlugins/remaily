@@ -1,5 +1,7 @@
 /* The editor's preview page: the form alone, as wide as the popup */
 
+@use "abstracts/variables" as *;
+
 .remaily-preview-body {
 	margin: 0;
 }
@@ -19,12 +21,12 @@
 
 // Under the pointer here, or its name hovered in the editor's sidebar list
 .remaily-preview :is(.is-remaily-hover, .is-remaily-hovered) {
-	outline: 1px dashed rgba(27, 42, 255, .45);
+	outline: 1px dashed rgba($brand, .45);
 }
 
 // Selected: the same thin dashed line, in the full accent
 .remaily-preview .is-remaily-selected {
-	outline: 1px dashed #1b2aff;
+	outline: 1px dashed $brand;
 }
 
 // On the line of the field under the pointer, at its top end: opens its settings in the editor
@@ -37,7 +39,7 @@
 	padding: 0;
 	color: #fff;
 	cursor: pointer;
-	background: #1b2aff;
+	background: $brand;
 	border: 0;
 	// A tab on the field's line: square where it meets it
 	border-radius: 4px 4px 0 0;
@@ -48,6 +50,6 @@
 	}
 
 	&:hover {
-		background: #1420d6;
+		background: $brand-hover;
 	}
 }

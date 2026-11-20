@@ -107,6 +107,12 @@ const AdvancedTab = ({ config, update, formCode, onCopy, onPaste }) => {
 					onChange={(v) => set('hide_success', v)}
 				/>
 				<Toggle
+					label={__( 'Keep what visitors type', 'remaily' )}
+					help={__( 'A half-filled form survives a reload or a closed tab: what was typed stays in the visitor\'s browser, never sent to your site, until the form is sent or they start over. Files, payments and consent boxes are left out. Suits long forms; leave it off where people share a computer.', 'remaily' )}
+					checked={!!settings.keep_draft}
+					onChange={(v) => set('keep_draft', v)}
+				/>
+				<Toggle
 					label={__( 'Browser autofill', 'remaily' )}
 					help={__( 'Lets browsers suggest saved names, emails and addresses. Some browsers still offer saved addresses when it is off.', 'remaily' )}
 					checked={settings.autocomplete}

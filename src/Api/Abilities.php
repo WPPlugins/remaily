@@ -6,8 +6,11 @@ use VLT\Remaily\Admin\Admin;
 use VLT\Remaily\Core\Config;
 use VLT\Remaily\Core\PostType;
 use VLT\Remaily\Entries\Entries;
+use VLT\Remaily\Entries\Export;
+use VLT\Remaily\Entries\Stats;
 use VLT\Remaily\Fields\FieldRegistry;
 use VLT\Remaily\Forms\Form;
+use VLT\Remaily\Forms\Presets;
 use VLT\Remaily\Forms\Starter;
 use VLT\Remaily\Forms\Template;
 
@@ -16,7 +19,7 @@ if ( !defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Abilities for AI assistants (WordPress 6.9+ Abilities API)
+ * Abilities for AI assistants (WordPress's Abilities API)
  *
  *     remaily/get-options   field types and their settings, operators, the starter form
  *     remaily/list-forms    forms with their shortcode
@@ -24,6 +27,7 @@ if ( !defined( 'ABSPATH' ) ) {
  *     remaily/create-form   a new form, from the starter unless a template is given
  *     remaily/update-form   changes to a form
  *     remaily/list-entries  messages a form received
+ *     remaily/get-stats     how often each form was seen, started and sent
  *
  * Settings go through Config::sanitize(); the user's capabilities decide what's allowed.
  */
@@ -31,13 +35,9 @@ class Abilities {
 	const CATEGORY = 'remaily';
 
 	/**
-	 * Init, where WordPress has the Abilities API
+	 * Init
 	 */
 	public static function init() {
-		if ( !function_exists( 'wp_register_ability' ) ) {
-			return;
-		}
-
 		add_action( 'wp_abilities_api_categories_init', [ __CLASS__, 'category' ] );
 		add_action( 'wp_abilities_api_init', [ __CLASS__, 'register' ] );
 	}
@@ -46,12 +46,10 @@ class Abilities {
 	 * The abilities' category
 	 */
 	public static function category() {
-		if ( function_exists( 'wp_register_ability_category' ) ) {
-			wp_register_ability_category( self::CATEGORY, [
-				'label'       => __( 'Re:Maily', 'remaily' ),
-				'description' => __( 'Contact forms made with Re:Maily and the messages they received.', 'remaily' ),
-			] );
-		}
+		wp_register_ability_category( self::CATEGORY, [
+			'label'       => __( 'Re:Maily', 'remaily' ),
+			'description' => __( 'Contact forms made with Re:Maily and the messages they received.', 'remaily' ),
+		] );
 	}
 
 	/**
@@ -115,6 +113,7 @@ class Abilities {
 				'type'       => 'object',
 				'properties' => [
 					'title'    => [ 'type' => 'string' ],
+					'preset'   => [ 'type' => 'string', 'description' => __( 'A ready form to start from: contact, every-field, quote, callback, feedback, or one a theme added. Leave out template and config with it.', 'remaily' ) ],
 					'template' => [ 'type' => 'string', 'description' => $template_help ],
 					'config'   => [ 'type' => 'object', 'description' => $config_help ],
 				],
@@ -157,6 +156,141 @@ class Abilities {
 			'execute_callback'    => [ __CLASS__, 'list_entries' ],
 			'permission_callback' => $can,
 		], true );
+
+		self::add( 'get-stats', [
+			'label'               => __( 'Get form statistics', 'remaily' ),
+			'description'         => __( 'How many times each form was seen, started and sent over the last days, and the share of views that were sent. Visitors who edit forms aren\'t counted.', 'remaily' ),
+			'input_schema'        => [
+				'type'       => 'object',
+				'properties' => [
+					'form' => [ 'type' => 'integer', 'description' => __( 'Form ID; all forms when left out.', 'remaily' ) ],
+					'days' => [ 'type' => 'integer', 'default' => 30, 'minimum' => 1, 'maximum' => Stats::KEEP ],
+				],
+				'default'    => [],
+			],
+			'output_schema'       => [ 'type' => 'array' ],
+			'execute_callback'    => [ __CLASS__, 'get_stats' ],
+			'permission_callback' => $can,
+		], true );
+
+		$entry = [
+			'type'       => 'object',
+			'properties' => [
+				'id'     => [ 'type' => 'integer' ],
+				'form'   => [ 'type' => 'integer' ],
+				'date'   => [ 'type' => 'string' ],
+				'unread' => [ 'type' => 'boolean' ],
+				'fields' => [ 'type' => 'object' ],
+				'visit'  => [ 'type' => 'object' ],
+			],
+		];
+
+		self::add( 'get-entry', [
+			'label'               => __( 'Get entry', 'remaily' ),
+			'description'         => __( 'Gets one message a form received: its values, and the visit it came from (page, date, campaign).', 'remaily' ),
+			'input_schema'        => [
+				'type'       => 'object',
+				'properties' => [ 'id' => [ 'type' => 'integer', 'description' => __( 'Entry ID, as list-entries gives it.', 'remaily' ) ] ],
+				'required'   => [ 'id' ],
+			],
+			'output_schema'       => $entry,
+			'execute_callback'    => [ __CLASS__, 'get_entry' ],
+			'permission_callback' => $can,
+		], true );
+
+		self::add( 'update-entry', [
+			'label'               => __( 'Mark entry read or unread', 'remaily' ),
+			'description'         => __( 'Marks a message read, or unread again, as in Contact Form → Entries.', 'remaily' ),
+			'input_schema'        => [
+				'type'       => 'object',
+				'properties' => [
+					'id'     => [ 'type' => 'integer' ],
+					'unread' => [ 'type' => 'boolean', 'description' => __( 'True to mark it unread, false to mark it read.', 'remaily' ) ],
+				],
+				'required'   => [ 'id', 'unread' ],
+			],
+			'output_schema'       => $entry,
+			'execute_callback'    => [ __CLASS__, 'update_entry' ],
+			'permission_callback' => $can,
+		], false, true );
+
+		self::add( 'export-entries', [
+			'label'               => __( 'Export entries', 'remaily' ),
+			'description'         => __( 'The messages of a form, or of every form, as CSV: a column per field, newest first, as the Export button gives them.', 'remaily' ),
+			'input_schema'        => [
+				'type'       => 'object',
+				'properties' => [ 'form' => [ 'type' => 'integer', 'description' => __( 'Form ID; every form when left out.', 'remaily' ) ] ],
+				'default'    => [],
+			],
+			'output_schema'       => [
+				'type'       => 'object',
+				'properties' => [
+					'filename' => [ 'type' => 'string' ],
+					'csv'      => [ 'type' => 'string' ],
+				],
+			],
+			'execute_callback'    => [ __CLASS__, 'export_entries' ],
+			'permission_callback' => $can,
+		], true );
+	}
+
+	/**
+	 * remaily/get-entry
+	 *
+	 * @param array $input Input
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function get_entry( $input ) {
+		$post = get_post( (int) ( $input['id'] ?? 0 ) );
+
+		if ( !$post || Entries::POST_TYPE !== $post->post_type ) {
+			return new \WP_Error( 'remaily_no_entry', __( 'There is no such entry.', 'remaily' ), [ 'status' => 404 ] );
+		}
+
+		$meta = Entries::meta( $post->ID );
+
+		return [
+			'id'     => $post->ID,
+			'form'   => (int) $post->post_parent,
+			'date'   => get_post_time( 'c', true, $post ),
+			'unread' => (bool) get_post_meta( $post->ID, '_remaily_unread', true ),
+			'fields' => wp_list_pluck( Entries::data( $post->ID ), 'value' ),
+			// What the entry screen shows of the visit, the IP as it was kept (shortened by default)
+			'visit'  => array_intersect_key( $meta, array_flip( [ 'url', 'ip', 'user_agent', 'user_id', 'utm' ] ) ),
+		];
+	}
+
+	/**
+	 * remaily/update-entry
+	 *
+	 * @param array $input Input
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function update_entry( $input ) {
+		$found = self::get_entry( $input );
+
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+
+		empty( $input['unread'] ) ? Entries::mark_read( $found['id'] ) : Entries::mark_unread( $found['id'] );
+
+		return self::get_entry( $input );
+	}
+
+	/**
+	 * remaily/export-entries
+	 *
+	 * @param array|null $input Input
+	 *
+	 * @return array
+	 */
+	public static function export_entries( $input = null ) {
+		$form = (int) ( $input['form'] ?? 0 );
+
+		return [ 'filename' => Export::filename( $form ), 'csv' => Export::csv( $form ) ];
 	}
 
 	/**
@@ -244,7 +378,8 @@ class Abilities {
 	 * @return array|\WP_Error
 	 */
 	public static function create_form( $input ) {
-		$id = Starter::create( sanitize_text_field( (string) ( $input['title'] ?? '' ) ) );
+		// A ready form when one is named (Forms\Presets), else the starter
+		$id = !empty( $input['preset'] ) ? Presets::create( sanitize_key( (string) $input['preset'] ), sanitize_text_field( (string) ( $input['title'] ?? '' ) ) ) : Starter::create( sanitize_text_field( (string) ( $input['title'] ?? '' ) ) );
 
 		if ( is_wp_error( $id ) ) {
 			return $id;
@@ -289,6 +424,32 @@ class Abilities {
 		Form::forget( $id );
 
 		return self::form( Form::get( $id ), true );
+	}
+
+	/**
+	 * remaily/get-stats
+	 *
+	 * @param array|null $input Input
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function get_stats( $input = null ) {
+		if ( !Stats::on() ) {
+			return new \WP_Error( 'remaily_stats_off', __( 'Counting is off in Settings → Entries.', 'remaily' ) );
+		}
+
+		$input = (array) $input;
+		$days  = min( Stats::KEEP, max( 1, (int) ( $input['days'] ?? 30 ) ) );
+		$ids   = !empty( $input['form'] ) ? [ (int) $input['form'] ] : get_posts( [ 'post_type' => PostType::NAME, 'post_status' => 'publish', 'posts_per_page' => 200, 'fields' => 'ids' ] );
+		$list  = [];
+
+		foreach ( $ids as $id ) {
+			if ( PostType::NAME === get_post_type( $id ) ) {
+				$list[] = [ 'form' => (int) $id, 'title' => get_the_title( $id ), 'days' => $days ] + Stats::get( (int) $id, $days );
+			}
+		}
+
+		return $list;
 	}
 
 	/**

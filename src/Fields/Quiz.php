@@ -22,6 +22,11 @@ class Quiz extends Field {
 		return __( 'Quiz', 'remaily' );
 	}
 
+	// Left out of the form's draft: the answer is asked each time
+	public function drafts() {
+		return false;
+	}
+
 	public function tip() {
 		return __( 'A question only a person can answer, written as "question | answer", such as "1 + 1 = ? | 2".', 'remaily' );
 	}

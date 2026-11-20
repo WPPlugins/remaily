@@ -90,6 +90,30 @@ export const setupTel = (form) => {
 			n--;
 		}
 
+		// Typed inside the country's code ("+4|20" → "+4520"): the code is still there, its characters in order, and
+		// what came between them is the start of the number, not more of the code
+		const sign = signOf(el.dataset.remailyMask);
+
+		if (sign && event?.inputType?.startsWith('insert') && !el.value.startsWith(sign)) {
+			let k = 0;
+			let rest = '';
+
+			for (const char of el.value) {
+				if (k < sign.length && char === sign[k]) {
+					k++;
+				} else {
+					rest += char;
+				}
+			}
+
+			if (k === sign.length) {
+				const typed = (event.data || '').replace(/\D/g, '');
+
+				digits = rest.replace(/\D/g, '').slice(0, el.dataset.remailyMask.split('#').length - 1);
+				n = Math.min(typed.length, digits.length);
+			}
+		}
+
 		// The visitor typing the code again ("+7 (+7"): left as it is until the number starts
 		if (!digits && focused && el.value.lastIndexOf('+') > 0) {
 			el.remailyDigits = digits;

@@ -54,6 +54,9 @@ class Assets {
 			// Front end
 			// The front script, built from assets/src/front into one file
 			'remaily'                => [ 'build' => 'front', 'style' => 'css/remaily.css', 'data' => [ 'remailyData', [ Renderer::class, 'script_data' ] ] ],
+			// Parts of the front script only some forms need, loaded by it (Renderer::script_data())
+			'remaily-front-steps'    => [ 'build' => 'front-steps' ],
+			'remaily-front-draft'    => [ 'build' => 'front-draft' ],
 			'remaily-preview'        => [ 'script' => 'js/preview.js', 'style' => 'css/preview.css' ],
 			'remaily-admin-bar'      => [ 'script' => 'js/admin-bar.js', 'style' => 'css/admin-bar.css', 'deps' => [ 'admin-bar' ] ],
 

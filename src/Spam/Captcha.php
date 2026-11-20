@@ -390,7 +390,7 @@ class Captcha {
 		if ( 'smartcaptcha' === $id ) {
 			// SmartCaptcha: {"status":"ok"} or {"status":"failed","message":"..."}
 			$message = strtolower( (string) ( $result['message'] ?? '' ) );
-			$bad     = str_contains( $message, 'secret' );
+			$bad     = false !== strpos( $message, 'secret' );
 			$state   = $bad ? 'bad' : ( ( $result['status'] ?? '' ) === 'ok' ? 'ok' : '' );
 		} else {
 			$bad   = (bool) array_intersect( [ 'invalid-input-secret', 'missing-input-secret' ], (array) ( $result['error-codes'] ?? [] ) );

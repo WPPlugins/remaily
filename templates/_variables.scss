@@ -3,7 +3,8 @@
 
 $tokens: (
 	accent: #1b2aff,
-	accent-hover: #1420d6,
+	// From the accent, so a theme (or a theme preset) sets one color
+	accent-hover: color-mix(in srgb, var(--remaily-accent) 82%, #000),
 	on-accent: #ffffff,
 	border: color-mix(in srgb, currentColor 22%, transparent),
 	border-hover: color-mix(in srgb, currentColor 40%, transparent),
@@ -12,9 +13,143 @@ $tokens: (
 	danger: #d92d20,
 	success: #12805c,
 	radius: 6px,
+	// Inputs and buttons on their own, as themes draw them (ThemePresets); the same by default
+	field-radius: var(--remaily-radius),
+	button-radius: var(--remaily-radius),
 	gap: 1.25rem,
 	control-padding: .75em 1em,
-	focus-ring: 0 0 0 3px color-mix(in srgb, #1b2aff 25%, transparent),
+	field-border-width: 1px,
+	button-padding: .875em 1.75em,
+	button-weight: 600,
+	label-weight: 500,
+	// A label over its field ("Your name"), and the * of a required one
+	label-gap: .5rem,
+	// A share of the form's size (a number: the field inside the label keeps the form's size)
+	label-scale: .9375,
+	label-color: currentColor,
+	// What is typed in a field (1em and currentColor: the form's own)
+	field-font-size: 1em,
+	field-color: currentColor,
+	// Checkboxes and radio buttons
+	check-size: 1.25em,
+	check-radius: min(var(--remaily-radius), .3em),
+	// A checked box's or radio's fill, and the field's border while typing in it
+	check-checked: var(--remaily-accent),
+	field-focus-border: var(--remaily-accent),
+	field-focus-border-width: var(--remaily-field-border-width),
+	// A field's ring while typing in it; buttons and boxes keep focus-ring
+	field-focus-ring: var(--remaily-focus-ring),
+	// What is typed in a field inside a label (the label's own weight is label-weight)
+	field-weight: 400,
+	check-border-width: 1.5px,
+	choice-gap: .5rem 1.5rem,
+	// An error, a count or a note under a field
+	help-size: .875em,
+	button-font-size: 1em,
+	button-line-height: 1.2,
+	button-transform: none,
+	button-letter-spacing: normal,
+	// A quiet button beside the main one (a step's Back)
+	button-secondary-bg: color-mix(in srgb, currentColor 6%, transparent),
+	button-secondary-color: currentColor,
+	// The button of a file field
+	file-button-padding: .5em 1em,
+	file-button-gap: .75em,
+	// The response box
+	alert-padding: .875em 1em,
+	alert-size: .9375em,
+	// A form in steps: "Step 2 of 3" and its bar
+	progress-height: 4px,
+	progress-track: color-mix(in srgb, currentColor 15%, transparent),
+	progress-color: var(--remaily-accent),
+	// A rating: picked and not picked, each icon's size
+	// Picked: the accent (the theme's, with its preset), so a rating matches the form's buttons
+	rating-on: var(--remaily-accent),
+	rating-off: color-mix(in srgb, currentColor 12%, transparent),
+	rating-size: 28px,
+	// A slider: its track, how much of it is filled (the accent), its thumb
+	range-track-height: 6px,
+	range-track: var(--remaily-progress-track),
+	range-fill-color: var(--remaily-accent),
+	range-thumb-size: 1.25em,
+	range-thumb: var(--remaily-accent),
+	range-thumb-border: 3px solid var(--remaily-field-bg-solid, #fff),
+	range-value-size: .9375em,
+	range-gap: 1rem,
+	// How fast hovers and focus change; how the response and a draft's note come in
+	transition: .15s,
+	motion: .2s,
+	motion-distance: 4px,
+	// Space over an error or a count under its field; a box's gap to its words
+	help-gap: .375rem,
+	choice-label-gap: .625rem,
+	// A count, a disabled control, the form while it is paid for, the date's calendar icon
+	muted-opacity: .7,
+	disabled-opacity: .5,
+	busy-opacity: .6,
+	icon-opacity: .55,
+	// A select's arrow: the room it takes, and its distance to the edge
+	select-arrow-space: 2.5em,
+	select-arrow-inset: 1em,
+	select-arrow-size: 12px,
+	// A date: its calendar icon (a mask: drawn in the field's text color; Chrome, Edge and Safari, Firefox keeps its
+	// own), its size, and the part being typed (day, month or year)
+	date-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z'/%3E%3Cpath d='M16 3v4'/%3E%3Cpath d='M8 3v4'/%3E%3Cpath d='M4 11h16'/%3E%3Cpath d='M11 15h1'/%3E%3Cpath d='M12 15v3'/%3E%3C/svg%3E"),
+	date-icon-size: 1.125em,
+	time-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0'/%3E%3Cpath d='M12 7v5l3 3'/%3E%3C/svg%3E"),
+	date-part-bg: color-mix(in srgb, var(--remaily-accent) 18%, transparent),
+	// Its picture (any url(), an SVG data URI), and the tick of a checked box (a mask: drawn in check-mark's color)
+	select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+	check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5 10-11'/%3E%3C/svg%3E"),
+	// A repeated group: its rows, Add (a dashed button) and Remove (a link)
+	repeater-gap: 1rem,
+	repeater-row-padding: var(--remaily-gap),
+	repeater-row-border-width: 1px,
+	repeater-add-padding: .75em 1.5em,
+	repeater-add-weight: 600,
+	repeater-add-border: 1px dashed currentColor,
+	repeater-add-color: var(--remaily-accent),
+	repeater-remove-size: .875em,
+	repeater-remove-padding: .25em 0,
+	repeater-remove-color: var(--remaily-muted),
+	repeater-remove-hover: var(--remaily-danger),
+	// The response box: its gap to the icon, border, how much of its color it is filled and outlined with
+	alert-gap: .625em,
+	alert-radius: var(--remaily-radius),
+	alert-border-width: 1px,
+	alert-tint: 7%,
+	alert-border-tint: 30%,
+	alert-icon-size: 1.25em,
+	// A note that isn't an error (logged-in users only), and a draft's note
+	note-bg: color-mix(in srgb, currentColor 5%, transparent),
+	// "Step 2 of 3"
+	progress-size: .8125em,
+	progress-gap: .5em,
+	progress-radius: 2px,
+	progress-speed: .3s,
+	// A draft's note ("We kept what you typed")
+	draft-padding: .625em 1em,
+	draft-size: .9375em,
+	draft-bg: var(--remaily-note-bg),
+	draft-gap: .25em .75em,
+	draft-link-color: var(--remaily-accent),
+	draft-border-width: 1px,
+	// The payment: its parts, and the buttons of the providers
+	payment-gap: 1rem,
+	payment-method-gap: .5rem,
+	payment-method-padding: .625em 1.125em,
+	payment-method-selected: var(--remaily-accent),
+	// The spinner on the send button while sending
+	spinner-size: 1em,
+	spinner-width: 2px,
+	spinner-speed: .7s,
+	spinner-gap: .625em,
+	// Fields side by side in a row (.remaily-row): the narrowest a column gets before they stack
+	row-min: 14rem,
+	// The ring of a focused field or button: its width and how strong the accent is in it
+	focus-width: 3px,
+	focus-strength: 25%,
+	focus-ring: 0 0 0 var(--remaily-focus-width) color-mix(in srgb, var(--remaily-accent) var(--remaily-focus-strength), transparent),
 );
 
 @mixin tokens {

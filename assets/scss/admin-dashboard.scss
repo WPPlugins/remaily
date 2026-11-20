@@ -7,7 +7,7 @@
 
 	.remaily-dash__stats {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 		gap: 12px;
 		padding: 0 12px 12px 12px;
 

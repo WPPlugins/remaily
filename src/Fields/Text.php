@@ -21,7 +21,7 @@ class Text extends Field {
 	}
 
 	public function tip() {
-		return __( 'One line, such as a name or a subject. For example, with Fill from set to URL parameter, a link ending in ?subject=Pricing opens the form with the subject filled in.', 'remaily' );
+		return __( 'One line, such as a name or a subject. For example, a default value of {get:subject} fills it in from a link ending in ?subject=Pricing.', 'remaily' );
 	}
 
 	public function kind() {
@@ -54,8 +54,9 @@ class Text extends Field {
 	 */
 	protected function input_attributes( array $field ) {
 		return [
-			'minlength' => $field['minlength'] ?: null,
-			'maxlength' => $field['maxlength'] ?: null,
+			// A type without lengths of its own (Confirm) has none
+			'minlength' => ( $field['minlength'] ?? 0 ) ?: null,
+			'maxlength' => ( $field['maxlength'] ?? 0 ) ?: null,
 		];
 	}
 
@@ -96,7 +97,7 @@ class Text extends Field {
 		$max   = (int) ( $field['maxlength'] ?? 0 );
 
 		return [
-			'min'   => [ 'label' => __( 'Min length', 'remaily' ), 'value' => (string) ( $field['minlength'] ?: '' ) ],
+			'min'   => [ 'label' => __( 'Min length', 'remaily' ), 'value' => (string) ( ( $field['minlength'] ?? 0 ) ?: '' ) ],
 			'max'   => [ 'label' => __( 'Max length', 'remaily' ), 'value' => (string) ( $max ?: '' ) ],
 			'count' => [ 'label' => __( 'Characters typed', 'remaily' ), 'value' => (string) $count, 'live' => true ],
 			'left'  => [ 'label' => __( 'Characters left', 'remaily' ), 'value' => $max ? (string) ( $max - $count ) : '', 'live' => true ],

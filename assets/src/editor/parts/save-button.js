@@ -7,7 +7,7 @@ import { Icon } from '../icons.js';
 
 const SaveButton = ({ saving, open, onToggle, onSave, up, status }) => (
 	<span className={`remaily-save${open ? ' is-open' : ''}${up ? ' is-up' : ''}`}>
-		<Button variant="primary" icon="save" onClick={() => onSave('publish')} disabled={saving}>
+		<Button variant="primary" icon="check" onClick={() => onSave('publish')} disabled={saving}>
 			{saving ? __( 'Saving…', 'remaily' ) : __( 'Save', 'remaily' )}
 		</Button>
 		<button type="button" className="remaily-save__caret" aria-haspopup="menu" aria-expanded={open} aria-label={__( 'More ways to save', 'remaily' )} onClick={onToggle} disabled={saving}>

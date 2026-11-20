@@ -4,13 +4,15 @@ namespace VLT\Remaily\Admin;
 
 use VLT\Remaily\Core\PostType;
 use VLT\Remaily\Entries\Entries;
+use VLT\Remaily\Entries\Workflow;
 
 if ( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * One entry: its values and where it came from (Contact Form → Entries → View); opening it marks it read
+ * One entry: its values and where it came from (Contact Form → Entries → View), its status, star and notes
+ * (Entries\Workflow), and Print; opening it marks it read
  */
 class EntryView {
 	const PAGE = 'remaily-entry';
@@ -76,11 +78,13 @@ class EntryView {
 								<span class="remaily-entry-flag"><?php esc_html_e( 'The mail for this message could not be sent', 'remaily' ); ?></span>
 							<?php endif; ?>
 						</p>
+						<?php Workflow::controls( $id ); ?>
 					</div>
 					<div class="remaily-entry__actions">
-						<a class="vlt-settings-page__button" href="<?php echo esc_url( admin_url( EntriesList::LIST_PAGE ) ); ?>"><?php esc_html_e( 'All entries', 'remaily' ); ?></a>
+						<a class="vlt-settings-page__button" href="<?php echo esc_url( admin_url( EntriesList::LIST_PAGE ) ); ?>"><?php Icons::the_glyph( 'arrow-left' ); ?><?php esc_html_e( 'All entries', 'remaily' ); ?></a>
+						<button type="button" class="vlt-settings-page__button" data-remaily-print><?php Icons::the_glyph( 'printer' ); ?><?php esc_html_e( 'Print', 'remaily' ); ?></button>
 						<?php if ( current_user_can( 'delete_post', $id ) ) : ?>
-							<a class="vlt-settings-page__button is-danger" href="<?php echo esc_url( get_delete_post_link( $id ) ); ?>"><?php esc_html_e( 'Move to trash', 'remaily' ); ?></a>
+							<a class="vlt-settings-page__button is-danger" href="<?php echo esc_url( get_delete_post_link( $id ) ); ?>"><?php Icons::the_glyph( 'trash-2' ); ?><?php esc_html_e( 'Move to trash', 'remaily' ); ?></a>
 						<?php endif; ?>
 						<?php
 						/**
@@ -161,9 +165,11 @@ class EntryView {
 					<?php endforeach; ?>
 				</table>
 
+				<?php Workflow::notes_box( $id ); ?>
+
 				<?php
 				/**
-				 * More of the entry under its details, such as notes, a status or the payment
+				 * More of the entry under its details, such as a payment or a reply
 				 *
 				 * @param int   $id   Entry ID
 				 * @param array $data Values by field: [ name => [ 'value', 'type' ] ]
@@ -174,5 +180,6 @@ class EntryView {
 			</div>
 		</div>
 		<?php
+		wp_print_inline_script_tag( Workflow::script() );
 	}
 }

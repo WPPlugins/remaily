@@ -5,6 +5,7 @@ namespace VLT\Remaily\Admin;
 use VLT\Remaily\Core\PostType;
 use VLT\Remaily\Entries\Entries;
 use VLT\Remaily\Entries\Export;
+use VLT\Remaily\Entries\Insights;
 
 if ( !defined( 'ABSPATH' ) ) {
 	exit;
@@ -52,6 +53,7 @@ class EntriesList {
 		return [
 			'cb'           => $columns['cb'] ?? '',
 			'title'        => __( 'Entry', 'remaily' ),
+		] + ( Insights::on() ? [ 'remaily_summary' => __( 'Summary', 'remaily' ) ] : [] ) + [
 			'remaily_email' => __( 'Email', 'remaily' ),
 			'remaily_form'  => __( 'Form', 'remaily' ),
 			'date'         => $columns['date'] ?? __( 'Date', 'remaily' ),
@@ -65,7 +67,15 @@ class EntriesList {
 	 * @param int    $post_id Entry ID
 	 */
 	public static function column( $column, $post_id ) {
-		if ( 'remaily_email' === $column ) {
+		if ( 'remaily_summary' === $column ) {
+			$insight = Insights::get( $post_id );
+
+			if ( '' !== $insight['topic'] ) {
+				echo '<span class="remaily-entry-flag is-topic">' . esc_html( $insight['topic'] ) . '</span> ';
+			}
+
+			echo '' !== $insight['summary'] ? esc_html( $insight['summary'] ) : '<span aria-hidden="true">—</span>';
+		} elseif ( 'remaily_email' === $column ) {
 			$email = Entries::email( Entries::data( $post_id ) );
 
 			echo $email ? '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>' : '<span aria-hidden="true">—</span>';

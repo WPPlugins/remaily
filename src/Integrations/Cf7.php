@@ -166,7 +166,7 @@ class Cf7 {
 				</table>
 				<div class="vlt-settings-page__save">
 					<span><?php esc_html_e( 'New Re:Maily forms are made; nothing is overwritten.', 'remaily' ); ?></span>
-					<button type="submit" class="vlt-settings-page__button is-primary"><?php esc_html_e( 'Import selected forms', 'remaily' ); ?></button>
+					<button type="submit" class="vlt-settings-page__button is-primary"><?php Icons::the_glyph( 'import' ); ?><?php esc_html_e( 'Import selected forms', 'remaily' ); ?></button>
 				</div>
 			</form>
 		</div>
@@ -454,11 +454,11 @@ class Cf7 {
 				}
 		}
 
-		// default:get, default:user_email… → where the starting value comes from
+		// default:get, default:user_email… → a {token} in the default value, CF7's own default after its |
 		$from = 'shortcode_attr' === ( $options['default'] ?? '' ) ? 'shortcode' : ( $options['default'] ?? '' );
 
 		if ( is_string( $from ) && '' !== $from && array_key_exists( $from, Defaults::sources() ) ) {
-			$field['default_from'] = $from;
+			$field['default'] = Defaults::token( $from, '', (string) ( $field['default'] ?? '' ) );
 		}
 
 		return $field;
@@ -544,7 +544,7 @@ class Cf7 {
 
 			$forms = $cf7 ? get_posts( [ 'post_type' => PostType::NAME, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => self::ORIGIN, 'meta_value' => $cf7 ] ) : []; // phpcs:ignore WordPress.DB.SlowDBQuery
 
-			// CF7's own attributes; the others fill fields set to "Fill from: Shortcode attribute"
+			// CF7's own attributes; the others fill fields whose default value comes from a shortcode attribute
 			$all  = (array) $atts;
 			$own  = array_flip( [ 'id', 'title', 'html_id', 'html_name', 'html_title', 'html_class', 'output' ] );
 			$args = [

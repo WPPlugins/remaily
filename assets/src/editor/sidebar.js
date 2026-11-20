@@ -8,7 +8,7 @@ import { Button, ChipsControl, Choice, CountriesControl, DateControl, Extensions
 import { ShortcutList } from './shortcuts.js';
 import { Icon } from './icons.js';
 import { MIME_FREE, MIME_TEXT, chipElement, dragChip } from './cm.js';
-import data, { optionsToText, pairsToText, placed, textToOptions, textToPairs, typeOf, types } from './state.js';
+import data, { optionsToText, pairsToText, placed, stepParts, textToOptions, textToPairs, typeOf, types } from './state.js';
 
 const OPERATORS = {
 	is: __( 'is', 'remaily' ),
@@ -104,6 +104,14 @@ const Control = ({ id, def, name, field, set, fieldNames, fields = {} }) => {
 		return null;
 	}
 
+	// A one-line text of the author's (default value, placeholder, label): values from the visit ({page_title},
+	// {get:ref}…) from its { } menu, mixed with words of its own; a named one reads the field's name until changed
+	if (def.tokens && 'text' === def.type) {
+		const tokens = Object.fromEntries(Object.entries(def.tokens).map(([token, label]) => [token.replace(/:name\}$/, `:${name}}`), label]));
+
+		return <FormatControl label={def.label} help={def.help} value={field[id]} tokens={tokens} onChange={(v) => set(id, v)} />;
+	}
+
 	const value = field[id];
 	const common = { label: def.label, help: def.help };
 	const custom = applyFilters('remaily.control', null, { id, def, value, name, field, fields, fieldNames, onChange: (v) => set(id, v) });
@@ -166,6 +174,9 @@ const Control = ({ id, def, name, field, set, fieldNames, fields = {} }) => {
 		}
 		case 'extensions':
 			return <ExtensionsControl {...common} value={value} types={def.types || {}} onChange={(v) => set(id, v)} />;
+		// A time picked, never typed wrong (Time::parse() on save too)
+		case 'time':
+			return <Text {...common} type="time" value={value} onChange={(v) => set(id, v)} />;
 		case 'date':
 			return <DateControl {...common} value={value} empty={def.empty} onChange={(v) => set(id, v)} />;
 		case 'field':
@@ -199,6 +210,36 @@ const Attributes = ({ value, onChange }) => {
 		</Field>
 	);
 };
+
+/**
+ * Chips of [[name:key]] tokens: click to put one at the cursor, or drag it into the code
+ */
+const InfoChips = ({ name, items, onInsert, label, help }) => (
+	<Field label={label} help={help}>
+		<div className="remaily-info-chips">
+			{Object.entries(items).map(([key, text]) => (
+				<button
+					type="button"
+					key={key}
+					className="remaily-chip is-info"
+					draggable
+					onClick={() => onInsert(`[[${name}:${key}]]`)}
+					onDragStart={(e) => {
+						e.dataTransfer.setData(MIME_TEXT, `[[${name}:${key}]]`);
+						e.dataTransfer.setData(MIME_FREE, '1');
+						e.dataTransfer.setData('text/plain', `[[${name}:${key}]]`);
+						e.dataTransfer.effectAllowed = 'copy';
+						dragChip(e, e.currentTarget, chipElement('info', `${name} · ${text}`, 'is-info'));
+					}}
+				>
+					<span className="remaily-chip__grip" aria-hidden="true">⠿</span>
+					<Icon name="info" />
+					<span className="remaily-chip__name">{text}</span>
+				</button>
+			))}
+		</div>
+	</Field>
+);
 
 export const FieldSidebar = ({ name, field, fields, template, onChange, onRename, onType, onDelete, onBack, onInsert }) => {
 	const type = typeOf(field.type);
@@ -266,30 +307,13 @@ export const FieldSidebar = ({ name, field, fields, template, onChange, onRename
 			))}
 
 			{onInsert && Object.keys(type?.info || {}).length > 0 && (
-				<Field label={__( 'Use in text', 'remaily' )} help={__( 'Click to put the setting where the cursor is in the code, or in place of the selected text, or drag it there. It stays up to date when you change it here.', 'remaily' )}>
-					<div className="remaily-info-chips">
-						{Object.entries(type.info).map(([key, label]) => (
-							<button
-								type="button"
-								key={key}
-								className="remaily-chip is-info"
-								draggable
-								onClick={() => onInsert(`[[${name}:${key}]]`)}
-								onDragStart={(e) => {
-									e.dataTransfer.setData(MIME_TEXT, `[[${name}:${key}]]`);
-									e.dataTransfer.setData(MIME_FREE, '1');
-									e.dataTransfer.setData('text/plain', `[[${name}:${key}]]`);
-									e.dataTransfer.effectAllowed = 'copy';
-									dragChip(e, e.currentTarget, chipElement('info', `${name} · ${label}`, 'is-info'));
-								}}
-							>
-								<span className="remaily-chip__grip" aria-hidden="true">⠿</span>
-								<Icon name="info" />
-								<span className="remaily-chip__name">{label}</span>
-							</button>
-						))}
-					</div>
-				</Field>
+				<InfoChips
+					name={name}
+					items={type.info}
+					onInsert={onInsert}
+					label={__( 'Use in text', 'remaily' )}
+					help={__( 'Click to put the setting where the cursor is in the code, or in place of the selected text, or drag it there. It stays up to date when you change it here.', 'remaily' )}
+				/>
 			)}
 
 			{type?.submits && (
@@ -309,7 +333,18 @@ export const FieldSidebar = ({ name, field, fields, template, onChange, onRename
 	);
 };
 
-export const GroupSidebar = ({ name, group, config, template, onChange, onRename, onUngroup, onBack }) => {
+// What a step's words can show (Front\Steps::fill())
+const STEP_TOKENS = {
+	'{current}': __( 'This step', 'remaily' ),
+	'{total}': __( 'Steps', 'remaily' ),
+	'{prev}': __( 'Previous step', 'remaily' ),
+	'{next}': __( 'Next step', 'remaily' ),
+	'{title}': __( 'Title', 'remaily' ),
+	'{prev_title}': __( 'Previous title', 'remaily' ),
+	'{next_title}': __( 'Next title', 'remaily' ),
+};
+
+export const GroupSidebar = ({ name, group, config, template, onChange, onRename, onUngroup, onBack, onInsert }) => {
 	const rules = group.rules || [];
 	const fieldNames = placed(template).fields.filter((n) => typeOf(config.fields[n]?.type)?.submits);
 	const setRule = (i, key, value) => onChange({ ...group, rules: rules.map((r, j) => (j === i ? { ...r, [key]: value } : r)) });
@@ -372,12 +407,53 @@ export const GroupSidebar = ({ name, group, config, template, onChange, onRename
 				{__( 'Add rule', 'remaily' )}
 			</Button>
 
-			<Toggle
-				label={__( 'Visitors can add more of these', 'remaily' )}
-				help={__( 'Repeats the group as rows, with Add and Remove buttons, for things such as several guests or products. Groups inside it always show.', 'remaily' )}
-				checked={group.repeat}
-				onChange={(v) => onChange({ ...group, repeat: v })}
-			/>
+			{!group.repeat && (
+				<Toggle
+					label={__( 'A step of the form', 'remaily' )}
+					help={__( 'The form shows one step at a time, in the order of the code, and is sent from the last one. Put Back and Next in each step from below. Without JavaScript every step shows at once.', 'remaily' )}
+					checked={!!group.step}
+					onChange={(v) => onChange({ ...group, step: v })}
+				/>
+			)}
+
+			{group.step && (
+				<>
+					<Text
+						label={__( 'Title', 'remaily' )}
+						help={__( 'What visitors call this step, such as Your details: for {title}, {prev_title} and {next_title} in the words below.', 'remaily' )}
+						value={group.title}
+						onChange={(v) => onChange({ ...group, title: v })}
+					/>
+					<FormatControl label={__( 'Next button', 'remaily' )} value={group.next} placeholder={data.messages?.step_next?.default} tokens={STEP_TOKENS} onChange={(v) => onChange({ ...group, next: v })} />
+					<FormatControl label={__( 'Back button', 'remaily' )} value={group.back} placeholder={data.messages?.step_back?.default} tokens={STEP_TOKENS} onChange={(v) => onChange({ ...group, back: v })} />
+					<FormatControl
+						label={__( 'Progress', 'remaily' )}
+						help={__( 'Leave a text empty for the one of the Messages tab. The numbers count only the steps shown.', 'remaily' )}
+						value={group.progress}
+						placeholder={data.messages?.step_progress?.default}
+						tokens={STEP_TOKENS}
+						onChange={(v) => onChange({ ...group, progress: v })}
+					/>
+					{onInsert && (
+						<InfoChips
+							name={name}
+							items={stepParts}
+							onInsert={onInsert}
+							label={__( 'Put in the step', 'remaily' )}
+							help={__( 'Click to put it where the cursor is, or drag it into the code: inside this step for this step only, or once outside the steps for every step. Back hides on the first step and Next on the last; Progress reads "Step 2 of 3". Current step and Steps are the numbers alone, for your own text (Step 2 — Your details), also inside an attribute. Only the steps shown are counted.', 'remaily' )}
+						/>
+					)}
+				</>
+			)}
+
+			{!group.step && (
+				<Toggle
+					label={__( 'Visitors can add more of these', 'remaily' )}
+					help={__( 'Repeats the group as rows, with Add and Remove buttons, for things such as several guests or products. Groups inside it always show.', 'remaily' )}
+					checked={group.repeat}
+					onChange={(v) => onChange({ ...group, repeat: v })}
+				/>
+			)}
 
 			{group.repeat && (
 				<>

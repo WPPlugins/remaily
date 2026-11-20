@@ -8,7 +8,9 @@ use VLT\Remaily\Core\Config;
 use VLT\Remaily\Core\PostType;
 use VLT\Remaily\Entries\Entries;
 use VLT\Remaily\Entries\Export;
+use VLT\Remaily\Entries\Stats;
 use VLT\Remaily\Forms\Form;
+use VLT\Remaily\Forms\Presets;
 use VLT\Remaily\Forms\Starter;
 use VLT\Remaily\Front\Shortcode;
 
@@ -34,6 +36,8 @@ class Admin {
 	const NEW_PAGE = 'post-new.php?post_type=' . PostType::NAME;
 
 	const NEW_NONCE = 'remaily-new-form';
+
+	// The ready forms to start from (Forms\Presets), before a new form is made
 
 	/**
 	 * The editor's page hook
@@ -81,9 +85,7 @@ class Admin {
 	 * Menu entries
 	 */
 	public static function menu() {
-		$icon = 'data:image/svg+xml;base64,' . base64_encode( Icons::svg( 'menu' ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the menu icon
-
-		add_menu_page( __( 'Contact Forms', 'remaily' ), __( 'Contact Form', 'remaily' ), self::CAPABILITY, self::LIST_PAGE, '', $icon, 30 );
+		add_menu_page( __( 'Contact Forms', 'remaily' ), _x( 'Contact Form', 'admin menu', 'remaily' ), self::CAPABILITY, self::LIST_PAGE, '', Icons::menu_icon(), 30 );
 		add_submenu_page( self::LIST_PAGE, __( 'Contact Forms', 'remaily' ), __( 'Contact Forms', 'remaily' ), self::CAPABILITY, self::LIST_PAGE );
 
 		add_submenu_page( self::LIST_PAGE, __( 'Add New Form', 'remaily' ), __( 'Add New', 'remaily' ), self::CAPABILITY, self::NEW_PAGE . '&_wpnonce=' . wp_create_nonce( self::NEW_NONCE ) );
@@ -140,6 +142,10 @@ class Admin {
 	 * @param string $hook Admin page hook
 	 */
 	public static function enqueue( $hook ) {
+		// On every screen, with WordPress's menu styles: the logo drawn inline (7.2's icon registry) as wide as before,
+		// WordPress's icons being 24px squares with room around the drawing
+		wp_add_inline_style( 'admin-menu', '#adminmenu #toplevel_page_edit-post_type-remaily_form .wp-menu-image.svg-icon svg{width:20px;height:auto}' );
+
 		// The menu's line under the forms, on the plugin's own screens
 		if ( self::is_plugin_screen() ) {
 			Assets::enqueue( 'remaily-admin-menu' );
@@ -227,9 +233,18 @@ class Admin {
 			);
 		}
 
-		$id = Starter::create();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked above
+		$id = Presets::create( sanitize_key( wp_unslash( $_GET['preset'] ?? '' ) ) );
 
-		wp_safe_redirect( is_wp_error( $id ) ? self::url() : self::edit_url( $id ) );
+		if ( is_wp_error( $id ) ) {
+			wp_safe_redirect( self::url() );
+			exit;
+		}
+
+		// The editor offers the other ready forms until this one is saved
+		update_post_meta( $id, Presets::NEW_META, 1 );
+
+		wp_safe_redirect( self::edit_url( $id ) );
 		exit;
 	}
 
@@ -298,7 +313,7 @@ class Admin {
 	}
 
 	/**
-	 * List columns: description and shortcode before the date
+	 * List columns: description, shortcode and the last 30 days' sums before the date
 	 *
 	 * @param array $columns Columns
 	 *
@@ -311,6 +326,10 @@ class Admin {
 
 		$columns['remaily_description'] = esc_html__( 'Description', 'remaily' );
 		$columns['remaily_shortcode']   = esc_html__( 'Shortcode', 'remaily' );
+
+		if ( Stats::on() ) {
+			$columns['remaily_stats'] = esc_html__( 'Sent of views, 30 days', 'remaily' );
+		}
 
 		if ( $date ) {
 			$columns['date'] = $date;
@@ -330,6 +349,8 @@ class Admin {
 			$code = ListTable::shortcode( sprintf( '[%s id="%s"]', Shortcode::TAG, Form::hash_of( (int) $post_id ) ) );
 
 			echo wp_kses( $code, remaily_allowed_html( $code ) );
+		} elseif ( 'remaily_stats' === $column ) {
+			echo wp_kses_post( ListTable::stats( Stats::get( (int) $post_id ) ) );
 		} elseif ( 'remaily_description' === $column ) {
 			echo wp_kses_post( ListTable::note( esc_html( get_post_field( 'post_excerpt', $post_id ) ) ) );
 		}

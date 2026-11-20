@@ -16,7 +16,7 @@ const html = new LanguageSupport(LRLanguage.define({ name: 'html', parser }));
 const info = new Compartment();
 const indent = new Compartment();
 
-const CodeEditor = forwardRef(({ value, onChange, fields, selected, spaces, handlers, hidden }, ref) => {
+const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spaces, handlers, hidden }, ref) => {
 	const parent = useRef(null);
 	const view = useRef(null);
 	const live = useRef(handlers);
@@ -53,7 +53,7 @@ const CodeEditor = forwardRef(({ value, onChange, fields, selected, spaces, hand
 					// HTML reads left to right on an RTL screen too
 					EditorView.editorAttributes.of({ dir: 'ltr' }),
 					indent.of([indentUnit.of(' '.repeat(spaces)), EditorState.tabSize.of(spaces)]),
-					info.of(infoFacet.of({ fields, selected, handlers: proxy })),
+					info.of(infoFacet.of({ fields, groups, selected, handlers: proxy })),
 					lowerNames,
 					pairedGroups,
 					tokenField,
@@ -91,8 +91,8 @@ const CodeEditor = forwardRef(({ value, onChange, fields, selected, spaces, hand
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 	useEffect(() => {
-		view.current?.dispatch({ effects: info.reconfigure(infoFacet.of({ fields, selected, handlers: proxy })) });
-	}, [fields, selected, proxy]);
+		view.current?.dispatch({ effects: info.reconfigure(infoFacet.of({ fields, groups, selected, handlers: proxy })) });
+	}, [fields, groups, selected, proxy]);
 
 	useEffect(() => {
 		view.current?.dispatch({ effects: indent.reconfigure([indentUnit.of(' '.repeat(spaces)), EditorState.tabSize.of(spaces)]) });
@@ -144,7 +144,7 @@ const CodeEditor = forwardRef(({ value, onChange, fields, selected, spaces, hand
 			for (const m of text.matchAll(TOKEN)) {
 				if ((kind === 'field' && m[1] === from) || (kind === 'group' && m[1] === `group:${from}`)) {
 					changes.push({ from: m.index, to: m.index + m[0].length, insert: kind === 'field' ? `[[${to}]]` : `[[group:${to}]]` });
-				} else if (kind === 'field' && m[1].startsWith(`${from}:`)) {
+				} else if (m[1].startsWith(`${from}:`)) {
 					changes.push({ from: m.index, to: m.index + m[0].length, insert: `[[${to}${m[1].slice(from.length)}]]` });
 				}
 			}

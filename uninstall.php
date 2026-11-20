@@ -24,11 +24,25 @@ $remaily_uninstall = static function () {
 		}
 	}
 
+	// The keys kept by WordPress's Secrets API (7.2+): remaily/…
+	if ( function_exists( 'wp_list_secrets' ) && function_exists( 'wp_delete_secret' ) ) {
+		$secrets = wp_list_secrets( 'remaily' );
+
+		foreach ( is_array( $secrets ) ? $secrets : [] as $secret ) {
+			wp_delete_secret( (string) $secret['name'] );
+		}
+	}
+
+	$GLOBALS['wpdb']->query( 'DROP TABLE IF EXISTS ' . $GLOBALS['wpdb']->prefix . 'remaily_stats' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+
 	delete_option( 'remaily_settings' );
+	delete_option( 'remaily_secrets_checked' );
 	delete_option( 'remaily_version' );
 	delete_option( 'remaily_captcha_status' );
 	delete_option( 'remaily_paypal_merchant' );
 	delete_option( 'remaily_review' );
+	delete_option( 'remaily_installed' );
+	delete_option( 'remaily_mail_log' );
 	wp_clear_scheduled_hook( 'remaily_entries_cleanup' );
 };
 

@@ -30,8 +30,14 @@ class Groups {
 		$mark = '%%remaily-content%%';
 		$html = StyleManager::render_template( StyleManager::form_file( $form->style(), 'group.php' ), [
 			'attributes' => Field::html_attributes( [
-				'class'              => 'remaily-group',
+				'class'              => 'remaily-group' . ( !$inner && Steps::is_step( $form, $group ) ? ' remaily-step' : '' ),
 				'data-remaily-group' => $inner ? null : $group,
+				// A page of the form (steps.js)
+				'data-remaily-step'  => !$inner && Steps::is_step( $form, $group ),
+				'data-remaily-step-title' => !$inner && Steps::is_step( $form, $group ) ? (string) ( $form->groups()[ $group ]['title'] ?? '' ) : null,
+				// A step is a group a screen reader names, by its title
+				'role'               => !$inner && Steps::is_step( $form, $group ) ? 'group' : null,
+				'aria-label'         => !$inner && Steps::is_step( $form, $group ) && '' !== (string) ( $form->groups()[ $group ]['title'] ?? '' ) ? (string) $form->groups()[ $group ]['title'] : null,
 				'hidden'             => !$inner && $hidden,
 				'inert'              => !$inner && $hidden,
 			] ),

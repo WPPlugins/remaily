@@ -5,15 +5,18 @@
 import { resetCaptchas, setupSmartCaptcha } from './captcha.js';
 import { load } from './load.js';
 import { setupRepeaters } from './repeater.js';
+import { track } from './stats.js';
 import { matches } from './rules.js';
 import { national, setupTel } from './tel.js';
 import { utm } from './utm.js';
 
 const data = window.remailyData || {};
+// A part only some forms need (steps, draft): its own file, loaded once for every form that asks (parts/)
+const part = (name) => (data.parts?.[name] ? load(data.parts[name]).then(() => window.remailyParts?.[name] || Promise.reject(new Error(name))) : Promise.reject(new Error(name)));
 const STATUSES = ['sending', 'success', 'invalid', 'failed', 'spam', 'aborted', 'payment'];
 const tokens = (el, attr) => (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean);
 
-export function init(root, { beforeSend, checks, derived }) {
+export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 	const form = root.querySelector('form[data-remaily]');
 
 	if (!form || form.remailyReady) {
@@ -33,6 +36,10 @@ export function init(root, { beforeSend, checks, derived }) {
 	const box = form.querySelector('[data-remaily-response]');
 	let tried = false;
 	let hideTimer = 0;
+	// A form in steps (steps.js) and its draft (draft.js), loaded only where a form has them (parts() below)
+	let steps = null;
+	let draft = null;
+	let waiting = null;
 
 	// The success message fades out when the form asks for it (data-remaily-hide: seconds), then the box empties
 	const hideLater = () => {
@@ -151,6 +158,8 @@ export function init(root, { beforeSend, checks, derived }) {
 				}
 			}
 		});
+
+		steps?.update();
 	};
 
 	const outputs = () => {
@@ -167,19 +176,43 @@ export function init(root, { beforeSend, checks, derived }) {
 			out.textContent = text === '' ? out.dataset.empty || '' : (out.dataset.format || '{value}').split('{value}').join(text);
 		});
 
-		// Characters as Count::text() counts them (code points, as mb_strlen)
+		// Characters as Count::text() counts them (code points, as mb_strlen); remaily:count once the count changes
 		form.querySelectorAll('[data-remaily-count]').forEach((out) => {
 			const el = wrapper(out.dataset.remailyCount)?.querySelector('input, textarea');
 			const count = el ? [...el.value].length : 0;
 			const max = Number(out.dataset.max || 0);
 			const min = Number(out.dataset.min || 0);
-			const values = { '{count}': count, '{left}': max ? max - count : '', '{max}': max || '' };
+			const over = Boolean(max) && count > max;
+			const values = { '{count}': count, '{left}': max ? Math.max(0, max - count) : '', '{max}': max || '', '{over}': max ? Math.max(0, count - max) : '', '{min}': min || '', '{need}': min ? Math.max(0, min - count) : '' };
+			const format = (count === 0 && out.dataset.formatEmpty) || (over && out.dataset.formatOver) || out.dataset.format || '{count}';
 
-			out.textContent = (out.dataset.format || '{count}').replace(/\{(count|left|max)\}/g, (token) => values[token]);
+			out.textContent = format.replace(/\{(count|left|max|over|min|need)\}/g, (token) => values[token]);
 			out.style.setProperty('--remaily-count', count);
 			out.style.setProperty('--remaily-max', max);
-			out.classList.toggle('is-over', Boolean(max) && count > max);
+			out.classList.toggle('is-over', over);
 			out.classList.toggle('is-under', Boolean(min) && count > 0 && count < min);
+			out.classList.toggle('is-empty', count === 0);
+
+			if (out.remailyCount !== undefined && out.remailyCount !== count) {
+				out.dispatchEvent(new CustomEvent('remaily:count', { bubbles: true, detail: { id: Number(form.dataset.remaily), form, field: out.dataset.remailyCount, count, max, min, left: max ? max - count : null, over } }));
+			}
+
+			out.remailyCount = count;
+		});
+
+		// A slider's value beside it ("{value} km"), and how far it is filled for the track (--remaily-range-fill)
+		form.querySelectorAll('[data-remaily-range-value]').forEach((out) => {
+			const el = out.htmlFor && document.getElementById(out.htmlFor);
+
+			if (!el) {
+				return;
+			}
+
+			const min = Number(el.min || 0);
+			const max = Number(el.max || 100);
+
+			out.textContent = (out.dataset.format || '{value}').split('{value}').join(el.value);
+			el.style.setProperty('--remaily-range-fill', `${max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0}%`);
 		});
 
 		// [[name:count]] and [[name:left]] in the text (Text::own_info()), counted the same way
@@ -254,11 +287,11 @@ export function init(root, { beforeSend, checks, derived }) {
 		}
 
 		if (v.rangeUnderflow) {
-			return type === 'date' ? 'date_too_early' : 'number_too_small';
+			return { date: 'date_too_early', time: 'time_too_early' }[type] || 'number_too_small';
 		}
 
 		if (v.rangeOverflow) {
-			return type === 'date' ? 'date_too_late' : 'number_too_large';
+			return { date: 'date_too_late', time: 'time_too_late' }[type] || 'number_too_large';
 		}
 
 		if (el.type === 'file') {
@@ -298,6 +331,17 @@ export function init(root, { beforeSend, checks, derived }) {
 			key = 'accept_terms';
 		}
 
+		// Typed again (Confirm): the same as its field, whatever the case
+		const again = wrap.querySelector('[data-remaily-match]');
+
+		if (!key && again) {
+			const other = wrapper(again.dataset.remailyMatch)?.querySelector('input, textarea');
+			const a = again.value.trim().toLowerCase();
+			const b = (other?.value || '').trim().toLowerCase();
+
+			key = a !== b && (a || b) ? 'confirm_mismatch' : '';
+		}
+
 		let text = key ? messages[key] || messages.invalid || '' : '';
 
 		// An add-on's own check: a message key, or its own text
@@ -328,7 +372,13 @@ export function init(root, { beforeSend, checks, derived }) {
 	const emit = (name, response = null, cancelable = false) =>
 		form.dispatchEvent(new CustomEvent(`remaily:${name}`, { bubbles: true, cancelable, detail: { id: Number(form.dataset.remaily), form, response } }));
 
-	const focusFirst = () => form.querySelector('[aria-invalid="true"]')?.focus();
+	// The first field with an error, on its step
+	const focusFirst = (scope = form) => {
+		const el = scope.querySelector('[aria-invalid="true"]') || form.querySelector('[aria-invalid="true"]');
+
+		steps?.reveal(el);
+		el?.focus();
+	};
 
 	// A message of the script's own, in the form's response template (Renderer::alert_templates()), the text escaped
 	const alert = (status, message) => {
@@ -404,6 +454,7 @@ export function init(root, { beforeSend, checks, derived }) {
 				hideLater();
 			}
 
+
 			resetCaptchas(form);
 
 			if (json.data?.script) {
@@ -427,6 +478,20 @@ export function init(root, { beforeSend, checks, derived }) {
 		event.preventDefault();
 
 		if (root.classList.contains('is-sending')) {
+			return;
+		}
+
+		// The steps' script still on its way: Enter goes on once it's there, the form isn't sent whole
+		if (waiting) {
+			waiting.then(() => form.requestSubmit());
+
+			return;
+		}
+
+		// Enter before the last step: the next step, not the sending
+		if (steps && !steps.last()) {
+			steps.next();
+
 			return;
 		}
 
@@ -457,6 +522,22 @@ export function init(root, { beforeSend, checks, derived }) {
 		}
 	});
 
+	// A time where the browser has no time field (the input is plain text): "12 35", "1235", "9" as HH:MM, as Time::parse()
+	form.addEventListener('change', (event) => {
+		const el = event.target;
+
+		if (el.matches?.('input[data-remaily-time]') && el.type !== 'time') {
+			const m = el.value.trim().match(/^(\d{1,2})(?:\s*[\s:.,hH-]\s*(\d{1,2}))?$/) || el.value.trim().match(/^(\d{1,2})(\d{2})$/);
+
+			if (m && Number(m[1]) < 24 && Number(m[2] || 0) < 60) {
+				el.value = `${m[1].padStart(2, '0')}:${String(m[2] || 0).padStart(2, '0')}`;
+			}
+		}
+	}, true);
+
+	// A date with no value yet: its "dd.mm.yyyy" looks like a placeholder (style.scss)
+	const dates = () => form.querySelectorAll('input[type="date"]').forEach((el) => el.classList.toggle('is-empty', !el.value));
+
 	const changed = (event) => {
 		// Exclusive checkboxes: ticking one clears the others
 		if (event.type === 'change' && event.target.checked && event.target.closest('[data-remaily-exclusive]')) {
@@ -466,12 +547,55 @@ export function init(root, { beforeSend, checks, derived }) {
 		conditions();
 		outputs();
 
+		if (event.target.type === 'date') {
+			dates();
+		}
+
 		const wrap = event.target.closest?.('[data-remaily-field]');
 
 		if (wrap && (tried || wrap.classList.contains('is-invalid'))) {
 			check(wrap);
 		}
+
+		// A field typed again checks once more as its field changes
+		if (wrap) {
+			form.querySelectorAll(`[data-remaily-match="${CSS.escape(nameOf(wrap))}"]`).forEach((again) => {
+				const confirm = again.closest('[data-remaily-field]');
+
+				if (confirm.classList.contains('is-invalid') || (tried && again.value)) {
+					check(confirm);
+				}
+			});
+		}
 	};
+
+	// A rating not required: the one picked, clicked again, is cleared; a <label> around the stars doesn't pick the
+	// first one when its own words are clicked
+	let rated = null;
+
+	form.addEventListener('pointerdown', (event) => {
+		const input = event.target.closest?.('[data-remaily-rating="clear"] .remaily-rating__input');
+
+		rated = input?.checked ? input : null;
+	});
+
+	form.addEventListener('click', (event) => {
+		const around = event.target.closest?.('label');
+
+		if (around && !event.target.closest('.remaily-rating') && around.querySelector('.remaily-rating')) {
+			event.preventDefault();
+
+			return;
+		}
+
+		const input = event.target.closest?.('.remaily-rating__input');
+
+		if (input && input === rated) {
+			input.checked = false;
+			rated = null;
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+	});
 
 	// A link used as the submit button; a date opens its calendar wherever it's clicked, not only on the icon
 	form.addEventListener('click', (event) => {
@@ -508,12 +632,16 @@ export function init(root, { beforeSend, checks, derived }) {
 
 	form.addEventListener('reset', () => {
 		// The controls are reset after this event
+		draft?.clear();
+
 		setTimeout(() => {
 			repeaters.reset();
 		wrappers().forEach((wrap) => setError(wrap, ''));
 			form.querySelectorAll('.remaily-flagged > select').forEach(tel.flagged);
 			conditions();
 			outputs();
+			dates();
+			steps?.first();
 			emit('reset');
 		});
 	});
@@ -526,14 +654,61 @@ export function init(root, { beforeSend, checks, derived }) {
 			.includes(false);
 
 		if (!ok) {
-			focusFirst();
+			focusFirst(scope);
 		}
 
 		return ok;
 	};
 
 	setupSmartCaptcha(form);
+	dates();
+
+	// What only some forms need, each a file of its own loaded with them: the steps, the draft (the editor's preview
+	// keeps none). The first step shows meanwhile, as it will once the steps are set up
+	const stepped = [...form.querySelectorAll('[data-remaily-step]')];
+	const wants = [
+		stepped.length ? part('steps') : null,
+		config.draft && !form.dataset.remailyPreview ? part('draft') : null,
+	];
+
+	stepped.slice(1).forEach((step) => step.setAttribute('data-remaily-step-off', ''));
+
+	// Views and starts: on for most forms, so in this file rather than a request of its own
+	if (config.stats) {
+		track(form);
+	}
+
+	const start = ([stepsPart, draftPart] = []) => {
+		steps = stepsPart ? stepsPart.setupSteps(form, { check: (scope) => form.remailyCheck(scope), messages, transitions: stepTransitions }) : null;
+		draft = draftPart ? draftPart.setupDraft(form, config.draft, repeaters, () => steps?.index() || 0) : null;
+		waiting = null;
+
+		if (draft?.restore()) {
+			form.querySelectorAll('.remaily-flagged > select').forEach(tel.flagged);
+			conditions();
+			steps?.go(draft.step());
+			emit('restore');
+		}
+
+		conditions();
+		outputs();
+		dates();
+		emit('ready');
+	};
+
 	conditions();
 	outputs();
-	emit('ready');
+
+	if (!wants.some(Boolean)) {
+		start();
+
+		return;
+	}
+
+	waiting = Promise.all(wants).then(start, () => {
+		// A part that doesn't load: the form still works, all of it shown and sent as one
+		stepped.forEach((step) => step.removeAttribute('data-remaily-step-off'));
+		waiting = null;
+		emit('ready');
+	});
 }

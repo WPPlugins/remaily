@@ -1,8 +1,9 @@
 // Variables: the plugin's admin look, light only: WordPress's colors with the brand blue
 
 // Brand
-$brand: #1b2aff;
-$brand-hover: #1420d6;
+$brand: #3858e9;
+// The brand, a bit darker
+$brand-hover: color-mix(in srgb, #{$brand} 85%, #000);
 $on-brand: #ffffff;
 
 // WordPress's admin colors, the brand blue aside. Each key becomes --<prefix><key> (see tokens() mixin)
@@ -22,7 +23,8 @@ $themes: (
 		brand-hover: $brand-hover,
 		on-brand: $on-brand,
 		brand-text: $brand,
-		mark: rgba(27, 42, 255, .14),
+		// The brand at 14%: focus rings and highlights follow $brand
+		mark: rgba($brand, .14),
 		danger: #d63638,
 		warning: #dba617,
 		success: #00a32a,

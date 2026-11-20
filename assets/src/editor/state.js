@@ -15,6 +15,15 @@ export const NAME = /^[a-z][a-z0-9_-]*$/;
 export const places = data.places || {};
 export const RESERVED = ['group', ...Object.keys(places)];
 
+// What a step's chips print ([[step:next]]…, Front\Steps)
+export const stepParts = {
+	next: __( 'Next button', 'remaily' ),
+	back: __( 'Back button', 'remaily' ),
+	progress: __( 'Progress', 'remaily' ),
+	current: __( 'Current step', 'remaily' ),
+	total: __( 'Steps', 'remaily' ),
+};
+
 export const types = data.types || [];
 export const typeOf = (type) => types.find((t) => t.type === type);
 

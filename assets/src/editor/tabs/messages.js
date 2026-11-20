@@ -24,10 +24,15 @@ const MessagesTab = ({ config, template, update }) => {
 		}
 	});
 
+	// A form in steps: Next, Back and "Step 2 of 3"
+	if (placed(template).groups.some((g) => config.groups?.[g]?.step) && (data.stepMessages || []).length) {
+		groups.push({ title: __( 'Steps', 'remaily' ), keys: data.stepMessages });
+	}
+
 	// Messages of the settings that are on (Logged-in users only…)
 	Object.entries(data.settingMessages || {}).forEach(([setting, keys]) => {
 		if (config.settings[setting] && keys.length) {
-			groups.push({ title: __( 'Logged-in users only', 'remaily' ), keys });
+			groups.push({ title: data.settingTitles?.[setting] || setting, keys });
 		}
 	});
 

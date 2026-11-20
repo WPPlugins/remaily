@@ -4,6 +4,7 @@ namespace VLT\Remaily\Admin;
 
 use VLT\Remaily\Core\Assets;
 use VLT\Remaily\Core\PostType;
+use VLT\Remaily\Core\Secrets;
 use VLT\Remaily\Entries\Entries;
 
 if ( !defined( 'ABSPATH' ) ) {
@@ -121,15 +122,34 @@ class Welcome {
 	}
 
 	/**
+	 * Where the keys are on this site: encrypted by WordPress's Secrets API, or what it still needs
+	 *
+	 * @return string
+	 */
+	private static function secrets_text() {
+		$what = __( 'Payment keys, captcha secrets and add-ons\' API keys are kept encrypted by WordPress\'s Secrets API, not as plain text in the database.', 'remaily' );
+
+		if ( 'old-wp' === Secrets::state() ) {
+			return $what . ' ' . __( 'From WordPress 7.2: update WordPress and they move there on their own.', 'remaily' );
+		}
+
+		if ( 'no-key' === Secrets::state() ) {
+			return $what . ' ' . __( 'It needs WP_SECRETS_KEY in wp-config.php; Tools → Site Health shows how to add it. Then your keys move there on their own.', 'remaily' );
+		}
+
+		return $what;
+	}
+
+	/**
 	 * What the plugin does
 	 *
-	 * @return array [ [ dashicon, title, text ] ]
+	 * @return array [ [ dashicon, title, text, badge ] ]
 	 */
 	private static function features() {
 		return [
 			[ 'code', __( 'Your own markup', 'remaily' ), __( 'A form is plain HTML. Drag fields into it, and set each one in the sidebar instead of inside a tag.', 'remaily' ) ],
 			[ 'eye', __( 'See it as visitors will', 'remaily' ), __( 'Preview shows the unsaved form with your theme\'s styles. Click a field there to edit it.', 'remaily' ) ],
-			[ 'list-checks', __( '20 field types', 'remaily' ), __( 'Text, email, phone with a country mask, dates, choices, countries, files, a quiz, hidden values, a live mirror, a character count and payments. Any field can start filled from the link, the shortcode or the logged-in user.', 'remaily' ) ],
+			[ 'list-checks', __( '23 field types', 'remaily' ), __( 'Text, email, phone with a country mask, dates, choices, countries, files, a quiz, hidden values, a live mirror, a character count and payments. Any field can start filled from the link, the shortcode or the logged-in user.', 'remaily' ) ],
 			[ 'type', __( 'Text that stays right', 'remaily' ), __( 'Show a field\'s settings in your text, such as "up to 10 MB" or a live "120 characters left". Change the setting and the text follows.', 'remaily' ) ],
 			[ 'shuffle', __( 'Conditions', 'remaily' ), __( 'Select some code, right-click, make it a group, and show it only when visitors pick or type something.', 'remaily' ) ],
 			[ 'mail', __( 'Two mails per form', 'remaily' ), __( 'One for you, one optional copy for the sender, with mail tags, HTML or plain text, and attachments. Visitors can pick the department that gets it.', 'remaily' ) ],
@@ -141,7 +161,8 @@ class Welcome {
 			[ 'layout-grid', __( 'Place it anywhere', 'remaily' ), __( 'The Re:Maily Contact Form block, Elementor widget, WPBakery element or classic widget, or a shortcode.', 'remaily' ) ],
 			[ 'webhook', __( 'Webhooks', 'remaily' ), __( 'Send each message as JSON to Zapier, Make, n8n or your own code.', 'remaily' ) ],
 			[ 'lock', __( 'Private and safe', 'remaily' ), __( 'Visitors\' IPs are shortened, messages can be exported, erased or deleted on a schedule, and a privacy policy text is ready. Uploads are images, audio, video, PDF or text only, and addresses in a form\'s options stay off the page.', 'remaily' ) ],
-			[ 'sparkles', __( 'Build with AI', 'remaily' ), __( 'Describe the form you need and your site\'s AI writes it. AI assistants connected to your site can also list, build and change forms and read entries, with your rights.', 'remaily' ) ],
+			[ 'key-round', __( 'Keys kept encrypted', 'remaily' ), self::secrets_text(), 'on' === Secrets::state() ? __( 'On', 'remaily' ) : __( 'Off', 'remaily' ) ],
+			[ 'sparkles', __( 'Build with AI', 'remaily' ), __( 'Describe the form you need and your site\'s AI writes it. It can also catch spam, sum up each message and draft your reply. AI assistants connected to your site can list, build and change forms and read entries, with your rights.', 'remaily' ) ],
 			[ 'import', __( 'Move from Contact Form 7', 'remaily' ), __( 'Import your CF7 forms with their fields, mails and messages. Mail tags stay the same, and the old shortcodes keep working.', 'remaily' ) ],
 			[ 'wrench', __( 'Safe to test', 'remaily' ), __( 'Test mode checks the fields and sends nothing; "Don\'t send mail" still saves entries. Per form, or for the whole site in wp-config.php.', 'remaily' ) ],
 			[ 'file-text', __( 'Move to another site', 'remaily' ), __( 'Export every form to one file in Settings and import it on the other site, or copy one form\'s code from its Advanced tab.', 'remaily' ) ],
@@ -201,7 +222,7 @@ class Welcome {
 									<p><?php echo esc_html( $step['text'] ); ?></p>
 								</div>
 								<?php if ( $step['action'] ) : ?>
-									<a class="vlt-settings-page__button" href="<?php echo esc_url( $step['action'][0] ); ?>"><?php echo esc_html( $step['action'][1] ); ?></a>
+									<a class="vlt-settings-page__button" href="<?php echo esc_url( $step['action'][0] ); ?>"><?php echo esc_html( $step['action'][1] ); ?><?php Icons::the_glyph( 'arrow-right' ); ?></a>
 								<?php endif; ?>
 							</li>
 						<?php endforeach; ?>
@@ -213,11 +234,12 @@ class Welcome {
 						<h2><?php esc_html_e( 'What you can do', 'remaily' ); ?></h2>
 					</div>
 					<ul class="vlt-welcome__features">
-						<?php foreach ( self::features() as [ $icon, $title, $text ] ) : ?>
+						<?php foreach ( self::features() as $feature ) : ?>
+							<?php [ $icon, $title, $text, $badge ] = array_pad( $feature, 4, '' ); ?>
 							<li class="vlt-welcome__feature">
 								<div class="vlt-welcome__icon"><?php Icons::the_glyph( $icon ); ?></div>
 								<div>
-									<strong><?php echo esc_html( $title ); ?></strong>
+									<strong><?php echo esc_html( $title ); ?><?php if ( $badge ) : ?> <span class="vlt-welcome__badge<?php echo 'on' === Secrets::state() ? ' is-on' : ''; ?>"><?php echo esc_html( $badge ); ?></span><?php endif; ?></strong>
 									<p><?php echo esc_html( $text ); ?></p>
 								</div>
 							</li>

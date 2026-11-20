@@ -78,6 +78,7 @@ class Settings {
 				'docs_url'    => self::docs_url(),
 				'rest'        => rest_url( Rest::NS . '/settings' ),
 				'support_url' => (string) apply_filters( 'remaily_support_url', 'https://wordpress.org/support/plugin/remaily/' ),
+				'badge'       => [ \VLT\Remaily\Core\Secrets::class, 'badge' ],
 			] );
 		}
 
@@ -147,6 +148,12 @@ class Settings {
 						'default' => false,
 						'help'    => \VLT\Remaily\Spam\Akismet::available() ? __( 'Akismet looks at the name, email and message as it does with comments.', 'remaily' ) : /* translators: %s: link to install Akismet, or to its key screen */ sprintf( __( 'Needs the %s, active and set up with its key.', 'remaily' ), $link( class_exists( 'Akismet' ) ? admin_url( 'options-general.php?page=akismet-key-config' ) : admin_url( 'plugin-install.php?s=akismet&tab=search&type=term' ), __( 'Akismet plugin', 'remaily' ), true ) ),
 					],
+					'ai'         => [
+						'type'    => 'toggle',
+						'label'   => __( 'Ask the site\'s AI', 'remaily' ),
+						'default' => false,
+						'help'    => \VLT\Remaily\Core\Ai::available() ? __( 'The AI connected in Settings → Connectors reads each message the other checks let through, and stops advertising, scams and gibberish. Their text goes to your AI service. When it can\'t answer, the message goes through.', 'remaily' ) : __( 'Needs an AI service connected in Settings → Connectors.', 'remaily' ),
+					],
 				] + [
 					// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- a link to the Cloudflare dashboard, nothing loads from it
 					'turnstile'    => $captcha( [ 'icon' => Icons::icon( 'turnstile' ), 'status' => \VLT\Remaily\Spam\Captcha::status( 'turnstile' ), 'title' => 'Cloudflare Turnstile', /* translators: %s: link to the Cloudflare dashboard */ 'description' => sprintf( __( 'Free and private, usually without a puzzle. Get keys in your %s, under Turnstile.', 'remaily' ), $link( 'https://dash.cloudflare.com/?to=/:account/turnstile', __( 'Cloudflare dashboard', 'remaily' ) ) ) ] ),
@@ -184,7 +191,7 @@ class Settings {
 			],
 			'entries' => [
 				'tab'         => __( 'Entries', 'remaily' ),
-				'icon'        => 'mail',
+				'icon'        => 'inbox',
 				'title'       => __( 'Entries', 'remaily' ),
 				'description' => __( 'Re:Maily keeps a copy of every message in Contact Form → Entries. Each form can turn this off in its Advanced tab.', 'remaily' ),
 				'fields'      => [
@@ -208,6 +215,18 @@ class Settings {
 						],
 						'default' => 'short',
 						'help'    => __( 'What entries and webhooks keep of each visit. Shortened: the last part of the IP is dropped (192.168.1.0), which is usually enough under the GDPR. Spam checks use the full IP either way and don\'t keep it.', 'remaily' ),
+					],
+					'stats'       => [
+						'type'    => 'toggle',
+						'label'   => __( 'Count views and sends', 'remaily' ),
+						'default' => true,
+						'help'    => __( 'How many people saw each form, started filling it in and sent it, by day, shown in Contact Forms. Only the sums are kept: no cookies and nothing about the visitor. You and others who edit forms aren\'t counted.', 'remaily' ),
+					],
+					'ai_summary'  => [
+						'type'    => 'toggle',
+						'label'   => __( 'Summary and topic by the site\'s AI', 'remaily' ),
+						'default' => false,
+						'help'    => \VLT\Remaily\Core\Ai::available() ? __( 'Each new entry gets a one-line summary and a topic, made in the background by the AI connected in Settings → Connectors, and shown in Entries. The message\'s text goes to your AI service.', 'remaily' ) : __( 'Needs an AI service connected in Settings → Connectors.', 'remaily' ),
 					],
 					'delete_data' => [
 						'type'    => 'toggle',

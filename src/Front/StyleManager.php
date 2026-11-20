@@ -27,6 +27,42 @@ class StyleManager {
 	const THEME = 'theme';
 
 	/**
+	 * What the theme's theme.json (or the site's Global Styles) styles itself, for the default look to leave to it:
+	 * text fields, selects and buttons. WordPress's own defaults don't count: it styles buttons itself
+	 *
+	 * @return array [ 'fields' => bool, 'select' => bool, 'button' => bool ]
+	 */
+	public static function theme_styles() {
+		static $styles = null;
+
+		if ( null === $styles ) {
+			$styles   = [ 'fields' => false, 'select' => false, 'button' => false ];
+			$elements = [];
+
+			if ( wp_theme_has_theme_json() ) {
+				foreach ( [ \WP_Theme_JSON_Resolver::get_theme_data(), \WP_Theme_JSON_Resolver::get_user_data() ] as $data ) {
+					$elements = array_replace_recursive( $elements, (array) ( $data->get_raw_data()['styles']['elements'] ?? [] ) );
+				}
+			}
+
+			$styles = [
+				'fields' => !empty( $elements['textInput'] ),
+				'select' => !empty( $elements['select'] ),
+				'button' => !empty( $elements['button'] ),
+			];
+
+			/**
+			 * What the default look leaves to the theme's theme.json
+			 *
+			 * @param array $styles [ 'fields' => bool, 'select' => bool, 'button' => bool ]
+			 */
+			$styles = (array) apply_filters( 'remaily_theme_styles', $styles ) + $styles;
+		}
+
+		return $styles;
+	}
+
+	/**
 	 * Child theme, parent theme, plugin, then add-ons
 	 *
 	 * @return array [ [ path, url ], … ]

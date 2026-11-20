@@ -12,6 +12,8 @@ use VLT\Remaily\Api\Abilities;
 use VLT\Remaily\Api\Describe;
 use VLT\Remaily\Api\Rest;
 use VLT\Remaily\Entries\Entries;
+use VLT\Remaily\Entries\Insights;
+use VLT\Remaily\Entries\Stats;
 use VLT\Remaily\Front\Renderer;
 use VLT\Remaily\Front\Shortcode;
 use VLT\Remaily\Integrations\Block;
@@ -23,6 +25,7 @@ use VLT\Remaily\Integrations\Widget;
 use VLT\Remaily\Integrations\WPBakery;
 use VLT\Remaily\Payments\Payments;
 use VLT\Remaily\Spam\Spam;
+use VLT\Remaily\Mail\Delivery;
 use VLT\Remaily\Mail\Mailer;
 use VLT\Remaily\Mail\MailTags;
 use VLT\Remaily\Submission\NoScript;
@@ -59,6 +62,12 @@ class Remaily {
 	 * Constructor
 	 */
 	private function __construct() {
+		// First: every read of the settings, add-ons' too, gets the secrets kept by WordPress's Secrets API
+		Secrets::init();
+		Health::init();
+		// The UI icons, in WordPress's icon API: the admin and its REST answers draw them (a file is read only once drawn)
+		\VLT\Remaily\Admin\Icons::register();
+
 		// What add-ons ask of core, through hooks only: a setting by its path, mail tags of a submission, a mail in
 		// the mail template, the default sender
 		add_filter( 'remaily_setting', static fn( $default, $path = '' ) => Settings::value( (string) $path, $default ), 10, 2 );
@@ -70,6 +79,10 @@ class Remaily {
 		Addons::init();
 		PostType::register();
 		Entries::init();
+		Insights::init();
+		Stats::init();
+		Delivery::init();
+		\VLT\Remaily\Entries\Workflow::init();
 		Spam::init();
 		Payments::init();
 		Webhooks::init();
@@ -85,6 +98,7 @@ class Remaily {
 		Shortcode::init();
 		Renderer::init();
 		Rest::init();
+		\VLT\Remaily\Forms\Revisions::init();
 		NoScript::init();
 		Preview::init();
 

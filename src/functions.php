@@ -8,6 +8,7 @@
 use VLT\Remaily\Admin\Icons;
 use VLT\Remaily\Admin\Transfer;
 use VLT\Remaily\Core\Html;
+use VLT\Remaily\Core\Secrets;
 use VLT\Remaily\Entries\Entries;
 use VLT\Remaily\Fields\FieldRegistry;
 use VLT\Remaily\Forms\Form;
@@ -77,6 +78,54 @@ function remaily_icon( $name, $class = '' ) {
  */
 function remaily_logo( $name ) {
 	return Icons::icon( $name );
+}
+
+/**
+ * Keep a credential of one's own (an add-on's token) encrypted by WordPress's Secrets API (7.2+), and store what this
+ * returns in place of it: its mark, or the value itself where the Secrets API can't keep it (before 7.2, no
+ * WP_SECRETS_KEY). Read it back with remaily_open_secret().
+ *
+ *     update_option( 'my_addon', [ 'token' => remaily_keep_secret( 'my-addon-token', $token ) ] );
+ *     $token = remaily_open_secret( get_option( 'my_addon' )['token'] );
+ *
+ * @param string $key   Its name, unique to the add-on: lowercase letters, digits and hyphens
+ * @param string $value Value
+ *
+ * @return string
+ */
+function remaily_keep_secret( $key, $value ) {
+	return Secrets::keep( $key, $value );
+}
+
+/**
+ * A credential stored with remaily_keep_secret(): the value, whether it was kept as a secret or as it is
+ *
+ * @param mixed $stored What was stored
+ *
+ * @return string '' when its secret is gone
+ */
+function remaily_open_secret( $stored ) {
+	return Secrets::open( $stored );
+}
+
+/**
+ * Delete a credential kept with remaily_keep_secret(), such as when an account is disconnected
+ *
+ * @param string $key Its name
+ */
+function remaily_forget_secret( $key ) {
+	Secrets::forget( $key );
+}
+
+/**
+ * Whether a stored credential is plain text the Secrets API could keep now: move it with remaily_keep_secret()
+ *
+ * @param mixed $stored What was stored
+ *
+ * @return bool
+ */
+function remaily_secret_movable( $stored ) {
+	return Secrets::movable( $stored );
 }
 
 /**

@@ -5,13 +5,15 @@ namespace VLT\Remaily\Admin;
 use VLT\Remaily\Core\Assets;
 use VLT\Remaily\Core\PostType;
 use VLT\Remaily\Entries\Entries;
+use VLT\Remaily\Entries\Stats;
 
 if ( !defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * The Re:Maily box on the Dashboard: unread and this week's messages, the latest ones and links to the lists
+ * The Re:Maily box on the Dashboard: unread and this week's messages, the week's share of views sent, the latest
+ * messages and links to the lists
  */
 class Dashboard {
 	const WIDGET = 'remaily_dashboard';
@@ -50,6 +52,7 @@ class Dashboard {
 		$unread  = Entries::unread();
 		$week    = self::week();
 		$list    = admin_url( EntriesList::LIST_PAGE );
+		$rate    = Stats::on() ? Stats::get( null, 7 )['rate'] : null;
 		?>
 		<div class="activity-block remaily-dash__stats">
 			<a href="<?php echo esc_url( $list ); ?>">
@@ -60,6 +63,12 @@ class Dashboard {
 				<strong><?php echo esc_html( number_format_i18n( $week ) ); ?></strong>
 				<?php esc_html_e( 'Last 7 days', 'remaily' ); ?>
 			</a>
+			<?php if ( null !== $rate ) : ?>
+				<a href="<?php echo esc_url( admin_url( Admin::LIST_PAGE ) ); ?>">
+					<strong><?php echo esc_html( Stats::percent( $rate ) ); ?></strong>
+					<?php esc_html_e( 'Sent of views, 7 days', 'remaily' ); ?>
+				</a>
+			<?php endif; ?>
 		</div>
 
 		<div class="activity-block">

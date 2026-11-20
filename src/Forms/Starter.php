@@ -37,7 +37,7 @@ class Starter {
 	}
 
 	/**
-	 * A new form's title: "Just another contact form 1", 2, 3…
+	 * A new form's title: "Just another form 1", 2, 3…
 	 *
 	 * @return string
 	 */
@@ -45,7 +45,7 @@ class Starter {
 		$counts = (array) wp_count_posts( PostType::NAME );
 
 		/* translators: %d: number of the new form */
-		return sprintf( __( 'Just another contact form %d', 'remaily' ), array_sum( array_map( 'intval', $counts ) ) + 1 );
+		return sprintf( __( 'Just another form %d', 'remaily' ), array_sum( array_map( 'intval', $counts ) ) + 1 );
 	}
 
 	/**

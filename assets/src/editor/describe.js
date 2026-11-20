@@ -48,7 +48,7 @@ const Describe = ({ doc, onApply, onClose }) => {
 						{error && <p className="remaily-dialog__error">{error}</p>}
 						<div className="remaily-dialog__actions">
 							<Button onClick={onClose}>{__( 'Cancel', 'remaily' )}</Button>
-							<Button variant="primary" icon="save" onClick={build} disabled={busy || text.trim().length < 3}>
+							<Button variant="primary" icon="sparkles" onClick={build} disabled={busy || text.trim().length < 3}>
 								{busy ? __( 'Building…', 'remaily' ) : __( 'Build it', 'remaily' )}
 							</Button>
 						</div>
@@ -59,7 +59,7 @@ const Describe = ({ doc, onApply, onClose }) => {
 							? createInterpolateElement(__( 'Connect an AI service in <a>Settings → Connectors</a> to describe a form in your own words.', 'remaily' ), {
 									a: <a href={data.connectorsUrl} />,
 								})
-							: __( 'Connect an AI service to WordPress (Settings → Connectors in WordPress 7.0 and later) to describe a form in your own words.', 'remaily' )}
+							: __( 'Connect an AI service to WordPress in Settings → Connectors to describe a form in your own words.', 'remaily' )}
 					</p>
 				)}
 			</div>

@@ -121,10 +121,16 @@ class Editor {
 				'config'      => $config,
 			],
 			'types'        => $types,
+			// How many saves History has (it shows from the second)
+			'revisions'    => \VLT\Remaily\Forms\Revisions::count( $form->id() ),
+			// Ready forms a new form can start from, until it is saved
+			'presets'      => \VLT\Remaily\Forms\Presets::editor( $form->id() ),
 			'formStyles'   => (object) StyleManager::styles( 'form' ),
 			'messages'     => (object) self::messages(),
 			'general'      => array_keys( Messages::general() ),
 			'settingMessages' => array_map( 'array_keys', Messages::of_settings() ),
+			'settingTitles'   => Messages::setting_titles(),
+			'stepMessages'    => array_keys( Messages::of_steps() ),
 			'specialTags'  => MailTags::specials(),
 			'listUrl'      => Admin::url(),
 			'settingsUrl'  => Settings::url(),
@@ -132,13 +138,13 @@ class Editor {
 			'addons'       => (object) Addons::editor_data(),
 			// Tabs drawn from Controls trees (remaily_form_tabs)
 			'formTabs'     => Addons::form_tabs_data(),
-			'addonsUrl'    => admin_url( 'admin.php?page=' . AddonsPage::PAGE ),
+			'addonsUrl'    => AddonsPage::url(),
 			// Webhooks send messages off the site: administrators only (Config::save() keeps them for the others)
 			'canWebhooks'  => current_user_can( 'manage_options' ),
 			// The JavaScript tab: Config::save() keeps the form's code for the others
 			'canJs'        => current_user_can( 'unfiltered_html' ),
-			// Where WordPress connects AI services (7.0+), for those who may change it
-			'connectorsUrl' => current_user_can( 'manage_options' ) && file_exists( ABSPATH . 'wp-admin/options-connectors.php' ) ? admin_url( 'options-connectors.php' ) : '',
+			// Where WordPress connects AI services, for those who may change it
+			'connectorsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'options-connectors.php' ) : '',
 			// Set in wp-config.php: on for every form, the form's own toggle can't turn them off
 			'testMode'     => defined( 'REMAILY_TEST_MODE' ) && REMAILY_TEST_MODE,
 			'mailOff'      => defined( 'REMAILY_DISABLE_MAIL' ) && REMAILY_DISABLE_MAIL,

@@ -26,6 +26,11 @@ class Payment extends Field {
 		return __( 'Payment', 'remaily' );
 	}
 
+	// Left out of the form's draft: a payment is made each time
+	public function drafts() {
+		return false;
+	}
+
 	public function summary() {
 		return __( 'Visitors pay before the message goes', 'remaily' );
 	}

@@ -43,6 +43,36 @@ class Messages {
 			'subscribers_only' => [
 				'login_required' => [ 'label' => __( 'Visitor not logged in', 'remaily' ), 'default' => __( 'Please log in to use this form.', 'remaily' ) ],
 			],
+			'keep_draft'       => [
+				'draft_restored' => [ 'label' => __( 'What the visitor typed is back', 'remaily' ), 'default' => __( 'We kept what you typed last time.', 'remaily' ) ],
+				'draft_clear'    => [ 'label' => __( 'Button to clear it', 'remaily' ), 'default' => __( 'Start over', 'remaily' ) ],
+			],
+		];
+	}
+
+	/**
+	 * The title of each setting's messages
+	 *
+	 * @return array [ setting => title ]
+	 */
+	public static function setting_titles() {
+		return [
+			'subscribers_only' => __( 'Logged-in users only', 'remaily' ),
+			'keep_draft'       => __( 'Draft of the form', 'remaily' ),
+		];
+	}
+
+	/**
+	 * Messages of a form in steps, listed while it has one
+	 *
+	 * @return array [ key => [ 'label', 'default' ] ]
+	 */
+	public static function of_steps() {
+		return [
+			'step_next'     => [ 'label' => __( 'Next button', 'remaily' ), 'default' => __( 'Next', 'remaily' ) ],
+			'step_back'     => [ 'label' => __( 'Back button', 'remaily' ), 'default' => __( 'Back', 'remaily' ) ],
+			/* translators: keep {current} and {total}: the step shown and how many there are */
+			'step_progress' => [ 'label' => __( 'Step of steps', 'remaily' ), 'default' => __( 'Step {current} of {total}', 'remaily' ) ],
 		];
 	}
 
@@ -64,11 +94,13 @@ class Messages {
 
 		$messages = self::general();
 
-		// The settings' messages are listed for a form only while their setting is on (for_form())
+		// The settings' and steps' messages are listed for a form only while it uses them (for_form())
 		if ( null === $types ) {
 			foreach ( self::of_settings() as $setting_messages ) {
 				$messages += $setting_messages;
 			}
+
+			$messages += self::of_steps();
 		}
 
 		foreach ( FieldRegistry::all() as $id => $type ) {
@@ -100,6 +132,10 @@ class Messages {
 			if ( !empty( $form->config()['settings'][ $setting ] ) ) {
 				$keys = array_merge( $keys, array_keys( $setting_messages ) );
 			}
+		}
+
+		if ( \VLT\Remaily\Front\Steps::of( $form ) ) {
+			$keys = array_merge( $keys, array_keys( self::of_steps() ) );
 		}
 
 		foreach ( $keys as $key ) {
@@ -198,8 +234,13 @@ class Messages {
 			}
 		}
 
+		$titles = self::setting_titles();
+
+		$groups['steps'] = [ 'title' => __( 'Forms in steps', 'remaily' ) ];
+		$add( 'steps', self::of_steps() );
+
 		foreach ( self::of_settings() as $setting => $messages ) {
-			$groups[ $setting ] = [ 'title' => __( 'Logged-in users only', 'remaily' ) ];
+			$groups[ $setting ] = [ 'title' => $titles[ $setting ] ?? $setting ];
 			$add( $setting, $messages );
 		}
 

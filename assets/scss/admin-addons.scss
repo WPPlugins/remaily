@@ -1,6 +1,8 @@
 /* Contact Form → Add-ons (Addons\Addons): the filters in the shared header, the cards, and each add-on's window
    (a <dialog>; its settings drawn as on the Settings page). Loaded with admin-settings.css. */
 
+@use "abstracts/variables" as *;
+
 .remaily-addons {
 
 	@media (max-width: 782px) {
@@ -73,7 +75,7 @@
 			width: 40px;
 			height: 40px;
 			margin-bottom: 8px;
-			color: var(--brand, #1b2aff);
+			color: var(--brand, #{$brand});
 		}
 
 		h3 {
@@ -129,11 +131,11 @@
 
 	// The filter shown: the soft pill of the Settings tabs
 	.vlt-settings-page__side .vlt-admin-header__nav-item[aria-pressed="true"] {
-		color: var(--brand-text, #1b2aff);
-		background: var(--mark, #eef0ff);
+		color: var(--brand-text, #{$brand});
+		background: var(--mark, #{rgba($brand, .14)});
 
 		.remaily-addons__count {
-			color: var(--brand-text, #1b2aff);
+			color: var(--brand-text, #{$brand});
 			background: var(--surface, #fff);
 		}
 	}
@@ -255,7 +257,7 @@
 
 		&.is-brand {
 			color: var(--on-brand, #fff);
-			background: var(--brand, #1b2aff);
+			background: var(--brand, #{$brand});
 		}
 	}
 

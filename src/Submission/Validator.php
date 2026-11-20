@@ -29,7 +29,7 @@ class Validator {
 		foreach ( $form->fields() as $name => $field ) {
 			$type = FieldRegistry::get( $field['type'] );
 
-			if ( !$type || !$type->submits() || in_array( $name, $hidden, true ) ) {
+			if ( !$type || !$type->checks() || in_array( $name, $hidden, true ) ) {
 				continue;
 			}
 

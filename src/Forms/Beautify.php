@@ -11,7 +11,8 @@ if ( !defined( 'ABSPATH' ) ) {
  * for markup Remaily writes itself. Block elements and [[group:…]] … [[/group]] each on their lines with their content
  * indented, unless it's inline and fits on one line. Inline content too long for a line breaks only where it already
  * has spaces, so the page looks the same; an empty line stays (one at most); <pre>, <textarea>, <script> and <style>
- * as written. Change both together.
+ * as written. A <label> around a field written on several lines (as the starter writes it) stays so, its text and
+ * each field chip on a line; one written on one line stays on one while it fits. Change both together.
  */
 class Beautify {
 	const WIDTH = 100;
@@ -20,6 +21,8 @@ class Beautify {
 	const BOX   = [ 'button', 'select' ];
 	const VOID  = [ 'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr' ];
 	const RAW   = [ 'pre', 'textarea', 'script', 'style' ];
+	// A field's chip, not a group's
+	const FIELD = '\[\[(?!\/?group[:\]])[a-z][a-z0-9_-]*(?::[a-z_]+)?\]\]';
 	const TOKEN = '/<!--[\s\S]*?-->|<\/?[a-zA-Z][^>"\']*(?:(?:"[^"]*"|\'[^\']*\')[^>"\']*)*>|\[\[\/?group(?::[^\]]*)?\]\]/';
 
 	/**
@@ -111,7 +114,9 @@ class Beautify {
 
 		$wrap = static function ( $node, $depth ) use ( &$blank, &$children, $push ) {
 			$push( $depth, $node->open );
-			$children( $node->children, $depth + 1 );
+			// A field label: each chip on a line of its own
+			$nodes = self::field_label( $node ) ? array_map( static fn( $child ) => is_string( $child ) ? preg_replace( '/\n\s*\n/', "\n", preg_replace( '/\s*(' . self::FIELD . ')\s*/', "\n$1\n", $child ) ) : $child, $node->children ) : $node->children;
+			$children( $nodes, $depth + 1 );
 			$blank = false;
 
 			if ( '' !== $node->close ) {
@@ -128,7 +133,7 @@ class Beautify {
 				$line = $node->open . trim( implode( '', array_map( [ __CLASS__, 'flat' ], $node->children ) ) ) . $node->close;
 
 				// Inline only and short: one line
-				if ( 'group' !== $node->name && self::all_inline( $node->children ) && $fits( $depth, $line ) ) {
+				if ( 'group' !== $node->name && !self::field_label( $node ) && self::all_inline( $node->children ) && $fits( $depth, $line ) ) {
 					$push( $depth, $line );
 				} else {
 					$wrap( $node, $depth );
@@ -226,7 +231,40 @@ class Beautify {
 	 * @return bool
 	 */
 	private static function inline( $node ) {
-		return is_string( $node ) || ( !empty( $node->name ) && 'group' !== $node->name && !in_array( $node->name, self::BLOCK, true ) && self::all_inline( $node->children ) );
+		return is_string( $node ) || ( !empty( $node->name ) && 'group' !== $node->name && !in_array( $node->name, self::BLOCK, true ) && !self::field_label( $node ) && self::all_inline( $node->children ) );
+	}
+
+	/**
+	 * Whether a node has text that matches, at any depth
+	 *
+	 * @param string|object $node    Node
+	 * @param string        $pattern Regular expression
+	 *
+	 * @return bool
+	 */
+	private static function has( $node, $pattern ) {
+		if ( is_string( $node ) ) {
+			return (bool) preg_match( $pattern, $node );
+		}
+
+		foreach ( $node->children ?? [] as $child ) {
+			if ( self::has( $child, $pattern ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether a node is a <label> around a field written on several lines: it keeps them
+	 *
+	 * @param string|object $node Node
+	 *
+	 * @return bool
+	 */
+	private static function field_label( $node ) {
+		return is_object( $node ) && 'label' === ( $node->name ?? '' ) && self::has( $node, '/' . self::FIELD . '/' ) && self::has( $node, '/\n/' );
 	}
 
 	/**

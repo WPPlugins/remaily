@@ -163,7 +163,7 @@ class SettingsControls {
 	 * @param array $node Section
 	 */
 	private function the_readonly( array $node ) {
-		$link = '<a href="' . esc_url( admin_url( 'admin.php?page=' . AddonsPage::PAGE . '#' . $node['addon'] ) ) . '">' . esc_html__( 'Open the add-on', 'remaily' ) . '</a>';
+		$link = '<a href="' . esc_url( AddonsPage::url( (string) $node['addon'] ) ) . '">' . esc_html__( 'Open the add-on', 'remaily' ) . '</a>';
 
 		echo '<p class="vlt-settings-page__note is-warning">' . wp_kses( (string) $node['readonly'], self::HELP_HTML ) . ' ' . $link . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the link is built and escaped above
 	}
@@ -393,7 +393,7 @@ class SettingsControls {
 						<?php echo wp_kses_post( $image ?: '<span>' . esc_html__( 'No image', 'remaily' ) . '</span>' ); ?>
 					</button>
 					<div class="vlt-settings-page__image-actions">
-						<button type="button" class="vlt-settings-page__button" data-vlt-settings-image-choose><?php esc_html_e( 'Choose image', 'remaily' ); ?></button>
+						<button type="button" class="vlt-settings-page__button" data-vlt-settings-image-choose><?php Icons::the_glyph( 'image' ); ?><?php esc_html_e( 'Choose image', 'remaily' ); ?></button>
 						<button type="button" class="vlt-settings-page__button is-link" data-vlt-settings-image-remove<?php echo $image ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove', 'remaily' ); ?></button>
 					</div>
 				</div>
@@ -454,7 +454,7 @@ class SettingsControls {
 				?>
 				<span class="vlt-settings-page__color">
 					<input type="color" value="<?php echo esc_attr( preg_match( '/^#[\da-f]{6}$/i', (string) $value ) ? $value : '#000000' ); ?>" aria-label="<?php echo esc_attr( $field['label'] ); ?>" data-vlt-color-for="<?php echo esc_attr( $id ); ?>">
-					<input type="text" class="vlt-settings-page__input" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php echo esc_attr( $field['default'] ?? '#1b2aff' ); ?>" spellcheck="false" data-vlt-path="<?php echo esc_attr( $dotted ); ?>">
+					<input type="text" class="vlt-settings-page__input is-mono" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php echo esc_attr( $field['default'] ?? '#1b2aff' ); ?>" spellcheck="false" data-vlt-path="<?php echo esc_attr( $dotted ); ?>">
 				</span>
 				<?php
 				break;
@@ -469,7 +469,7 @@ class SettingsControls {
 				<?php if ( $copy ) : ?>
 					<span class="vlt-settings-page__secret">
 				<?php endif; ?>
-				<input type="text" class="vlt-settings-page__input" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $shown ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>"<?php echo 'secret' === $type ? ' autocomplete="off"' : ''; ?> spellcheck="false" data-vlt-path="<?php echo esc_attr( $dotted ); ?>"<?php echo $copy ? ' data-vlt-mask="' . esc_attr( $shown ) . '"' : ''; ?><?php $this->the_described( $field, $id ); ?>>
+				<input type="text" class="vlt-settings-page__input<?php echo in_array( $type, [ 'secret', 'slug' ], true ) ? ' is-mono' : ''; ?>" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $shown ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>"<?php echo 'secret' === $type ? ' autocomplete="off"' : ''; ?> spellcheck="false" data-vlt-path="<?php echo esc_attr( $dotted ); ?>"<?php echo $copy ? ' data-vlt-mask="' . esc_attr( $shown ) . '"' : ''; ?><?php $this->the_described( $field, $id ); ?>>
 				<?php if ( $copy ) : ?>
 						<button type="button" class="vlt-settings-page__copy" data-vlt-copy="<?php echo esc_attr( $id ); ?>" aria-label="<?php esc_attr_e( 'Copy', 'remaily' ); ?>" title="<?php esc_attr_e( 'Copy', 'remaily' ); ?>" data-vlt-copied="<?php esc_attr_e( 'Copied', 'remaily' ); ?>" data-vlt-copy-error="<?php esc_attr_e( 'Couldn\'t copy the key. Try again.', 'remaily' ); ?>"<?php echo '' === $shown ? ' hidden' : ''; ?>><?php echo ListTable::copy_icons(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG ?></button>
 					</span>

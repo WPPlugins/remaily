@@ -149,10 +149,12 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+	align-items: center;
 }
 
 .vlt-admin-header__link {
 	display: inline-flex;
+	gap: 6px;
 	align-items: center;
 	height: 40px;
 	padding: 0 16px;
@@ -170,6 +172,11 @@
 	&:focus-visible {
 		outline: none;
 		box-shadow: 0 0 0 3px var(--mark);
+	}
+
+	.remaily-glyph {
+		width: 16px;
+		height: 16px;
 	}
 
 	&.is-ghost {

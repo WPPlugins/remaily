@@ -42,11 +42,42 @@ class Export {
 			wp_die( esc_html__( 'You can\'t export entries.', 'remaily' ) );
 		}
 
-		$form_id = absint( $_GET['form'] ?? 0 );
-		$posts   = get_posts( [
+		$form_id  = absint( $_GET['form'] ?? 0 );
+		$filename = self::filename( $form_id );
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+
+		echo self::csv( $form_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file, its cells made safe by cell()
+		exit;
+	}
+
+	/**
+	 * The file's name
+	 *
+	 * @param int $form_id Form ID, 0 for every form
+	 *
+	 * @return string
+	 */
+	public static function filename( $form_id = 0 ) {
+		return sanitize_file_name( 'remaily-entries-' . ( $form_id ? (int) $form_id . '-' : '' ) . gmdate( 'Y-m-d' ) . '.csv' );
+	}
+
+	/**
+	 * The entries as CSV, newest first: a column per field the entries have, the date, the form, the status, the star,
+	 * the notes, the page and the IP
+	 * (the download and the remaily/export-entries ability)
+	 *
+	 * @param int $form_id Form ID, 0 for every form
+	 *
+	 * @return string
+	 */
+	public static function csv( $form_id = 0 ) {
+		$posts = get_posts( [
 			'post_type'      => Entries::POST_TYPE,
 			'post_status'    => 'publish',
-			'post_parent'    => $form_id ?: '',
+			'post_parent'    => (int) $form_id ?: '',
 			'posts_per_page' => -1,
 			'orderby'        => 'date',
 			'order'          => 'DESC',
@@ -71,30 +102,30 @@ class Export {
 				'values' => $row,
 				'page'   => $meta['url'],
 				'ip'     => $meta['ip'],
+				'status' => Workflow::statuses()[ Workflow::status( $post->ID ) ] ?? '',
+				'star'   => Workflow::starred( $post->ID ) ? '★' : '',
+				'notes'  => implode( "\n", array_map( static fn( $note ) => $note['author'] . ', ' . $note['when'] . ': ' . $note['text'], Workflow::notes( $post->ID ) ) ),
 			];
 		}
 
-		$names    = array_keys( $names );
-		$filename = sanitize_file_name( 'remaily-entries-' . ( $form_id ? $form_id . '-' : '' ) . gmdate( 'Y-m-d' ) . '.csv' );
-
-		nocache_headers();
-		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-
-		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed download
+		$names = array_keys( $names );
+		$out   = fopen( 'php://temp', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- an in-memory CSV
 
 		// A BOM, so spreadsheets read the file as UTF-8
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		fputcsv( $out, array_merge( [ __( 'Date', 'remaily' ), __( 'Form', 'remaily' ) ], $names, [ __( 'Page', 'remaily' ), __( 'IP address', 'remaily' ) ] ) );
+		fputcsv( $out, array_merge( [ __( 'Date', 'remaily' ), __( 'Form', 'remaily' ), __( 'Status', 'remaily' ), __( 'Starred', 'remaily' ) ], $names, [ __( 'Notes', 'remaily' ), __( 'Page', 'remaily' ), __( 'IP address', 'remaily' ) ] ) );
 
 		foreach ( $rows as $row ) {
 			$values = array_map( static fn( $name ) => $row['values'][ $name ] ?? '', $names );
 
-			fputcsv( $out, array_map( [ __CLASS__, 'cell' ], array_merge( [ $row['date'], $row['form'] ], $values, [ $row['page'], $row['ip'] ] ) ) );
+			fputcsv( $out, array_map( [ __CLASS__, 'cell' ], array_merge( [ $row['date'], $row['form'], $row['status'], $row['star'] ], $values, [ $row['notes'], $row['page'], $row['ip'] ] ) ) );
 		}
 
+		rewind( $out );
+		$csv = (string) stream_get_contents( $out );
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		exit;
+
+		return $csv;
 	}
 
 	/**

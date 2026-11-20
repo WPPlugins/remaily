@@ -106,6 +106,24 @@ abstract class Field {
 	}
 
 	/**
+	 * Whether its value is checked when the form is sent (a confirmation is checked, not sent)
+	 *
+	 * @return bool
+	 */
+	public function checks() {
+		return $this->submits();
+	}
+
+	/**
+	 * Whether the form's draft (kept in the visitor's browser) keeps its value
+	 *
+	 * @return bool
+	 */
+	public function drafts() {
+		return $this->submits();
+	}
+
+	/**
 	 * Settings of this type only
 	 *
 	 * @return array
@@ -140,10 +158,6 @@ abstract class Field {
 			'attrs'       => [],
 		] + $this->own_defaults();
 
-		if ( $this->dynamic_default() ) {
-			$defaults += [ 'default_from' => '', 'default_key' => '' ];
-		}
-
 		return (array) apply_filters( 'remaily_field_defaults', $defaults, $this->type(), $this ) + $defaults;
 	}
 
@@ -177,10 +191,6 @@ abstract class Field {
 		$clean['class'] = implode( ' ', array_map( 'sanitize_html_class', preg_split( '/\s+/', $clean['class'], -1, PREG_SPLIT_NO_EMPTY ) ) );
 		$clean['id']    = sanitize_html_class( $clean['id'] );
 		$clean['attrs'] = self::sanitize_attrs( $clean['attrs'] );
-
-		if ( isset( $clean['default_from'] ) && !array_key_exists( $clean['default_from'], Defaults::sources() ) ) {
-			$clean['default_from'] = '';
-		}
 
 		// Plain values of added settings are cleaned above; arrays are the filter's to clean
 		return (array) apply_filters( 'remaily_field_sanitize', $this->sanitize_own( $clean, $field ), $field, $this->type(), $this );
@@ -390,13 +400,11 @@ abstract class Field {
 	final public function schema() {
 		$schema = $this->editor_schema();
 
-		// Where the default value may come from, right after it
-		if ( $this->dynamic_default() ) {
-			$at     = array_search( 'default', array_keys( $schema ), true ) + 1;
-			$schema = array_slice( $schema, 0, $at, true ) + [
-				'default_from' => [ 'type' => 'select', 'label' => __( 'Fill from', 'remaily' ), 'options' => Defaults::sources(), 'help' => __( 'Fills the field when the page opens: from a link such as ?name=Olga, the shortcode ([remaily id="…" name="Olga"]), the page or the logged-in user. The value above is used when that is empty. On a cached page everyone gets the same value, so leave URL and user values to pages that aren\'t cached.', 'remaily' ) ],
-				'default_key'  => [ 'type' => 'text', 'label' => __( 'Name to read', 'remaily' ), 'when' => [ 'default_from' => Defaults::NAMED ], 'help' => __( 'The URL parameter, posted field, shortcode attribute or custom field to read. Empty: this field\'s name.', 'remaily' ) ],
-			] + array_slice( $schema, $at, null, true );
+		// Values from the visit ({page_title}, {get:ref}…) in the author's texts: the { } menu of a one-line one
+		foreach ( [ 'default', 'placeholder', 'label' ] as $key ) {
+			if ( 'text' === ( $schema[ $key ]['type'] ?? '' ) ) {
+				$schema[ $key ]['tokens'] = Defaults::tokens();
+			}
 		}
 
 		return (array) apply_filters( 'remaily_field_schema', $schema, $this->type(), $this );
