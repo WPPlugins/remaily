@@ -51,6 +51,14 @@ class Uploads {
 			}
 		}
 
+		$max = \VLT\Remaily\Fields\File::max_files( $field );
+
+		if ( $max && count( $files ) > $max ) {
+			self::delete( $files );
+
+			return [ [], 'upload_too_many' ];
+		}
+
 		return [ $files, '' ];
 	}
 

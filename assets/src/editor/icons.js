@@ -1,3 +1,5 @@
+import { COLOR } from './icons-color.js';
+
 /**
  * Line icons (24×24, stroke): field types and the editor's buttons, each one path
  */
@@ -13,7 +15,7 @@ const PATHS = {
 	rating: 'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z',
 	date: 'M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12zM16 3v4M8 3v4M4 11h16M11 15h1M12 15v3',
 	textarea: 'M4 6l16 0M4 12l10 0M4 18l14 0',
-	select: 'M3 3m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM9 11l3 3l3 -3',
+	select: 'M9 6l11 0M9 12l11 0M9 18l11 0M5 6l0 .01M5 12l0 .01M5 18l0 .01',
 	country: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18',
 	checkbox: 'M9 11l3 3l8 -8M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9',
 	radio: 'M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
@@ -34,6 +36,10 @@ const PATHS = {
 	trash: 'M4 7l16 0M10 11l0 6M14 11l0 6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3',
 	captcha: 'M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06M15 19l2 2l4 -4',
 	response: 'M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1',
+	// [[name:key]]: a field's setting in the text
+	setting: 'M12.6 3.5H5a1.5 1.5 0 0 0-1.5 1.5v7.6l8.4 8.4a1.6 1.6 0 0 0 2.2 0l6-6a1.6 1.6 0 0 0 0-2.2zM8.5 8.5h.01',
+	// A field the form has no settings for: its type isn't known
+	unknown: 'M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2V13M12 16h.01',
 	info: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M12 9h.01M11 12h1v4h1',
 	close: 'M18 6l-12 12M6 6l12 12',
 	plus: 'M12 5l0 14M5 12l14 0',
@@ -57,6 +63,9 @@ const OWN_PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
  * @return {string} SVG
  */
 export const svg = (name) =>
+	COLOR[name]
+		? `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" class="is-color">${COLOR[name]}</svg>`
+		:
 	`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${PATHS[name] || (name && /^[Mm]/.test(name) && OWN_PATH.test(name) ? name : PATHS.text)}"/></svg>`;
 
 /**

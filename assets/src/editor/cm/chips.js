@@ -63,7 +63,7 @@ export class Chip extends WidgetType {
 
 	toDOM(view) {
 		const el = chipElement(
-			this.type ? typeOf(this.type)?.icon || this.type : 'info',
+			(this.type && typeOf(this.type)?.icon) || 'unknown',
 			this.name + (this.required ? ' *' : ''),
 			`is-${this.type || 'unknown'}${this.selected ? ' is-selected' : ''}${this.type ? '' : ' is-unknown'}${this.misplaced ? ' is-misplaced' : ''}`
 		);
@@ -138,7 +138,7 @@ class InfoChip extends WidgetType {
 	}
 
 	toDOM(view) {
-		const el = chipElement('info', `${this.name} · ${this.label || this.key}`, `is-info${this.label ? '' : ' is-unknown'}`);
+		const el = chipElement('setting', `${this.name} · ${this.label || this.key}`, `is-info${this.label ? '' : ' is-unknown'}`);
 
 		if (this.step) {
 			/* translators: 1: Back button, Next button or Progress, 2: step name */

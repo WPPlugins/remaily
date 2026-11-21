@@ -2,6 +2,7 @@
  * The editor's data helpers: field types, names, renames, what is placed in the template
  */
 import { __, sprintf } from '@wordpress/i18n';
+import { COLOR } from './icons-color.js';
 
 const data = window.remailyEditor || {};
 
@@ -24,7 +25,8 @@ export const stepParts = {
 	total: __( 'Steps', 'remaily' ),
 };
 
-export const types = data.types || [];
+// A type with a colored icon (icons-color.js) shows it by its name, an add-on's own path aside
+export const types = (data.types || []).map((type) => (COLOR[type.type] ? { ...type, icon: type.type } : type));
 export const typeOf = (type) => types.find((t) => t.type === type);
 
 /**

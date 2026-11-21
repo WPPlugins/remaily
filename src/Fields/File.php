@@ -39,9 +39,15 @@ class File extends Field {
 
 	protected function own_defaults() {
 		return [
-			'accept'   => 'jpg, jpeg, png, gif, webp, pdf, txt',
-			'max_size' => '2',
-			'multiple' => false,
+			'accept'      => 'jpg, jpeg, png, gif, webp, pdf, txt',
+			'max_size'    => '2',
+			'multiple'    => false,
+			// Several files: how many at most (0: no limit)
+			'max_files'   => 0,
+			'dropzone'    => false,
+			// The button's or drop zone's words, and a line under them ('': the template's own)
+			'picker_text' => '',
+			'picker_note' => '',
 		];
 	}
 
@@ -111,19 +117,85 @@ class File extends Field {
 			'upload_failed'            => [ 'label' => __( 'Upload failed', 'remaily' ), 'default' => __( 'The file couldn\'t be uploaded. Please try again.', 'remaily' ) ],
 			'upload_file_type_invalid' => [ 'label' => __( 'File type not allowed', 'remaily' ), 'default' => __( 'This type of file isn\'t allowed.', 'remaily' ) ],
 			'upload_file_too_large'    => [ 'label' => __( 'File too large', 'remaily' ), 'default' => __( 'This file is too large.', 'remaily' ) ],
+			'upload_too_many'          => [ 'label' => __( 'Too many files', 'remaily' ), 'default' => __( 'That\'s more files than allowed. Please take some out.', 'remaily' ) ],
 		];
 	}
 
 	public function control( array $field, array $ctx ) {
 		$attrs = array_merge( $this->attributes( $field, $ctx ), [
-			'type'                 => 'file',
-			'name'                 => $field['multiple'] ? $field['name'] . '[]' : $field['name'],
-			'multiple'             => $field['multiple'],
-			'accept'               => implode( ',', array_map( static fn( $ext ) => '.' . $ext, self::extensions( $field ) ) ),
-			'data-remaily-max-size' => self::max_bytes( $field ),
+			'type'                   => 'file',
+			'name'                   => $field['multiple'] ? $field['name'] . '[]' : $field['name'],
+			'multiple'               => $field['multiple'],
+			'accept'                 => implode( ',', array_map( static fn( $ext ) => '.' . $ext, self::extensions( $field ) ) ),
+			'data-remaily-max-size'  => self::max_bytes( $field ),
+			'data-remaily-max-files' => $field['multiple'] && self::max_files( $field ) ? self::max_files( $field ) : null,
 		] );
 
 		return '<input' . self::html_attributes( $attrs ) . '>';
+	}
+
+	/**
+	 * How many files the field takes at most: 1 for one file, 0 for no limit
+	 *
+	 * @param array $field Field
+	 *
+	 * @return int
+	 */
+	public static function max_files( array $field ) {
+		return empty( $field['multiple'] ) ? 1 : max( 0, (int) ( $field['max_files'] ?? 0 ) );
+	}
+
+	/**
+	 * What the template's picker needs: the input it opens, and whether it's a drop zone
+	 *
+	 * @param array $field Field
+	 * @param array $ctx   Context
+	 *
+	 * @return array
+	 */
+	public function template_vars( array $field, array $ctx ) {
+		return [
+			'picker' => [
+				'for'      => (string) $ctx['id'],
+				'multiple' => (bool) $field['multiple'],
+				'dropzone' => (bool) $field['dropzone'],
+				'text'     => self::limits( (string) $field['picker_text'], $field ),
+				'note'     => self::limits( (string) $field['picker_note'], $field ),
+			],
+		];
+	}
+
+	/**
+	 * The { } menu of the picker's texts: the field's limits, then the values from the visit
+	 *
+	 * @return array [ token => label ]
+	 */
+	private static function tokens() {
+		return [
+			'{max_size}'  => __( 'Max size', 'remaily' ),
+			'{types}'     => __( 'Types', 'remaily' ),
+			'{max_files}' => __( 'Max files', 'remaily' ),
+		] + \VLT\Remaily\Front\Defaults::tokens();
+	}
+
+	/**
+	 * The field's limits in a text: {max_size} ("2 MB"), {types} ("JPG, PNG") and {max_files} ("3", '' for no limit)
+	 *
+	 * @param string $text  Text
+	 * @param array  $field Field
+	 *
+	 * @return string
+	 */
+	public static function limits( $text, array $field ) {
+		if ( false === strpos( $text, '{' ) ) {
+			return $text;
+		}
+
+		return strtr( $text, [
+			'{max_size}'  => size_format( self::max_bytes( $field ) ),
+			'{types}'     => strtoupper( implode( ', ', self::extensions( $field ) ) ),
+			'{max_files}' => self::max_files( $field ) ? (string) self::max_files( $field ) : '',
+		] );
 	}
 
 	// Submission\Uploads passes the files received
@@ -143,6 +215,8 @@ class File extends Field {
 		return [
 			'size'  => [ 'label' => __( 'Max size', 'remaily' ), 'value' => size_format( self::max_bytes( $field ) ) ],
 			'types' => [ 'label' => __( 'Types', 'remaily' ), 'value' => strtoupper( implode( ', ', self::extensions( $field ) ) ) ],
+			// 1 for one file, the limit for several, '' when there is none
+			'files' => [ 'label' => __( 'Max files', 'remaily' ), 'value' => self::max_files( $field ) ? (string) self::max_files( $field ) : '' ],
 		];
 	}
 
@@ -163,6 +237,10 @@ class File extends Field {
 			],
 			'max_size' => [ 'type' => 'number', 'label' => __( 'Max size (MB)', 'remaily' ), 'help' => __( 'The largest file allowed. Your server may set a lower limit, and that one wins.', 'remaily' ) ],
 			'multiple' => [ 'type' => 'toggle', 'label' => __( 'Several files', 'remaily' ), 'help' => __( 'Visitors can pick more than one file at once.', 'remaily' ) ],
+			'max_files' => [ 'type' => 'number', 'when' => [ 'multiple' => [ true ] ], 'label' => __( 'Max files', 'remaily' ), 'help' => __( 'How many files visitors can send at most. 0: no limit.', 'remaily' ) ],
+			'dropzone' => [ 'type' => 'toggle', 'label' => __( 'Drop zone', 'remaily' ), 'help' => __( 'A box visitors drop files on, or click to pick them.', 'remaily' ) ],
+			'picker_text' => [ 'type' => 'text', 'label' => __( 'Picker text', 'remaily' ), 'help' => __( 'The words on the button or in the drop zone. Empty: "Choose a file" or "Drop files here or browse".', 'remaily' ), 'tokens' => self::tokens() ],
+			'picker_note' => [ 'type' => 'text', 'label' => __( 'Note', 'remaily' ), 'help' => __( 'A line under them, such as "{types}, up to {max_size}".', 'remaily' ), 'tokens' => self::tokens() ],
 		];
 	}
 }

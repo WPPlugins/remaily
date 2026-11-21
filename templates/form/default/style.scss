@@ -293,6 +293,10 @@
 		padding: 0;
 		cursor: pointer;
 		background: transparent;
+		// Themes give every input a border (Kadence, Astra): a slider has none
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
 		appearance: none;
 
 		&::-webkit-slider-runnable-track {
@@ -403,6 +407,225 @@
 
 		&:hover::file-selector-button {
 			background: color-mix(in srgb, var(--remaily-form-default--button-secondary-bg), currentColor 5%);
+		}
+	}
+
+	// The button or drop zone that stands in for the input, once the front script is there (is-ready)
+	.remaily-file {
+		position: relative;
+		display: flex;
+		inline-size: 100%;
+		flex-wrap: wrap;
+		gap: var(--remaily-form-default--file-button-gap);
+		align-items: center;
+
+		&:not(.is-ready) > :is(label, .remaily-file__note) {
+			display: none;
+		}
+
+		// Out of sight, still there for the keyboard and screen readers
+		&.is-ready > input[type="file"] {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			opacity: 0;
+		}
+
+		&.is-ready > input:focus-visible + label {
+			outline: none;
+			box-shadow: var(--remaily-focus-ring);
+		}
+	}
+
+	.remaily-file__button {
+		display: inline-flex;
+		margin: 0;
+		padding: var(--remaily-form-default--file-button-padding);
+		font-weight: var(--remaily-form-default--button-weight);
+		color: var(--remaily-form-default--button-secondary-color);
+		cursor: pointer;
+		background: var(--remaily-form-default--button-secondary-bg);
+		border-radius: var(--remaily-form-default--button-radius);
+		transition: background-color var(--remaily-transition), box-shadow var(--remaily-transition);
+
+		&:hover {
+			background: color-mix(in srgb, var(--remaily-form-default--button-secondary-bg), currentColor 5%);
+		}
+	}
+
+	// A drop zone: the whole box opens the picker, and lights up while files are held over it
+	.remaily-file__drop {
+		box-sizing: border-box;
+		display: flex;
+		flex: 1 1 100%;
+		inline-size: 100%;
+		max-inline-size: none;
+		flex-direction: column;
+		gap: .35em;
+		align-items: center;
+		margin: 0;
+		padding: 1.75em 1em;
+		text-align: center;
+		cursor: pointer;
+		background: var(--remaily-form-default--field-bg);
+		// The theme's field border, a little stronger: dashes in a light border are hard to see
+		border: var(--remaily-form-default--border-width) dashed color-mix(in srgb, var(--remaily-form-default--border), currentColor 25%);
+		border-radius: var(--remaily-form-default--field-radius);
+		transition: border-color var(--remaily-transition), background-color var(--remaily-transition), box-shadow var(--remaily-transition);
+
+		&:hover,
+		&.is-over {
+			border-color: var(--remaily-accent);
+		}
+
+		&.is-over {
+			background: color-mix(in srgb, var(--remaily-form-default--field-bg), var(--remaily-accent) 6%);
+		}
+
+	}
+
+	// Faded with opacity, not the muted color: a see-through stroke is darker where an icon's lines cross
+	.remaily-file__icon {
+		inline-size: 1.75em;
+		block-size: 1.75em;
+		opacity: .65;
+	}
+
+	// The author's line beside the button or under the drop zone's words ("PDF, up to 2 MB")
+	.remaily-file__note {
+		font-size: .875em;
+		color: var(--remaily-muted);
+	}
+
+	.remaily-file__browse {
+		color: var(--remaily-accent);
+		text-decoration: underline;
+		text-underline-offset: .15em;
+	}
+
+	input[aria-invalid="true"] + .remaily-file__drop {
+		border-color: var(--remaily-danger);
+	}
+
+	// The files picked, each a row: its kind, name, size, whether it fits, and a button to take it out
+	.remaily-files {
+		display: flex;
+		flex-direction: column;
+		gap: .5em;
+		inline-size: 100%;
+		margin: .75em 0 0;
+		padding: 0;
+		list-style: none;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.remaily-files__item {
+		box-sizing: border-box;
+		display: flex;
+		inline-size: 100%;
+		gap: .625em;
+		align-items: center;
+		margin: 0;
+		padding: .5em .5em .5em .75em;
+		font-size: .9em;
+		background: var(--remaily-form-default--field-bg);
+		border: var(--remaily-form-default--border-width) solid var(--remaily-form-default--border);
+		border-radius: var(--remaily-form-default--field-radius);
+
+		&.is-invalid {
+			border-color: var(--remaily-danger);
+		}
+	}
+
+	.remaily-files__icon {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		opacity: .65;
+
+		// Blocks, not inline: an inline icon sits on the text's baseline, above its middle
+		> span,
+		svg {
+			display: block;
+		}
+
+		svg {
+			inline-size: 1.25em;
+			block-size: 1.25em;
+		}
+	}
+
+	.remaily-files__name {
+		flex: 1;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.remaily-files__size {
+		flex: none;
+		color: var(--remaily-muted);
+	}
+
+	.remaily-files__status {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+
+		svg {
+			display: block;
+			inline-size: 1.25em;
+			block-size: 1.25em;
+		}
+	}
+
+	.remaily-files__ok {
+		color: var(--remaily-success);
+	}
+
+	.remaily-files__status .remaily-files__bad,
+	.is-invalid .remaily-files__status .remaily-files__ok {
+		display: none;
+	}
+
+	.is-invalid .remaily-files__status .remaily-files__bad {
+		display: block;
+		color: var(--remaily-danger);
+	}
+
+	.remaily-files__remove {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		inline-size: 1.75em;
+		block-size: 1.75em;
+		margin: 0;
+		padding: 0;
+		color: inherit;
+		cursor: pointer;
+		background: transparent;
+		border: 0;
+		border-radius: var(--remaily-form-default--button-radius);
+		box-shadow: none;
+		opacity: .6;
+		transition: opacity var(--remaily-transition), background-color var(--remaily-transition);
+
+		&:hover,
+		&:focus-visible {
+			background: var(--remaily-form-default--button-secondary-bg);
+			opacity: 1;
+		}
+
+		svg {
+			inline-size: 1em;
+			block-size: 1em;
 		}
 	}
 

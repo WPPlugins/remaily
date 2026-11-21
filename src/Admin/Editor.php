@@ -121,6 +121,14 @@ class Editor {
 				'config'      => $config,
 			],
 			'types'        => $types,
+			/**
+			 * Whether the editor draws field types with colored icons; false: the plain line ones
+			 *
+			 *     add_filter( 'remaily_colored_icons', '__return_false' );
+			 *
+			 * @param bool $colored Colored icons
+			 */
+			'coloredIcons' => (bool) apply_filters( 'remaily_colored_icons', true ),
 			// How many saves History has (it shows from the second)
 			'revisions'    => \VLT\Remaily\Forms\Revisions::count( $form->id() ),
 			// Ready forms a new form can start from, until it is saved

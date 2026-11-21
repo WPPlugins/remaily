@@ -229,11 +229,11 @@ const InfoChips = ({ name, items, onInsert, label, help }) => (
 						e.dataTransfer.setData(MIME_FREE, '1');
 						e.dataTransfer.setData('text/plain', `[[${name}:${key}]]`);
 						e.dataTransfer.effectAllowed = 'copy';
-						dragChip(e, e.currentTarget, chipElement('info', `${name} · ${text}`, 'is-info'));
+						dragChip(e, e.currentTarget, chipElement('setting', `${name} · ${text}`, 'is-info'));
 					}}
 				>
 					<span className="remaily-chip__grip" aria-hidden="true">⠿</span>
-					<Icon name="info" />
+					<Icon name="setting" />
 					<span className="remaily-chip__name">{text}</span>
 				</button>
 			))}
@@ -507,7 +507,7 @@ export const EmptySidebar = ({ template, config, onSelect, onHover }) => {
 							onFocus={() => onHover(name)}
 							onBlur={() => onHover('')}
 						>
-							<Icon name={typeOf(config.fields[name]?.type)?.icon || 'info'} />
+							<Icon name={typeOf(config.fields[name]?.type)?.icon || 'unknown'} />
 							{name}
 						</button>
 					</li>

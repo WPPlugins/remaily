@@ -215,7 +215,11 @@ class Delivery {
 			'callback'            => static function ( \WP_REST_Request $request ) {
 				$done = self::resend( (int) $request['id'] );
 
-				return is_wp_error( $done ) ? $done : rest_ensure_response( [ 'message' => __( 'Sent.', 'remaily' ) ] );
+				if ( is_wp_error( $done ) ) {
+					return $done;
+				}
+
+				return rest_ensure_response( [ 'message' => self::files( (int) $request['id'] ) ? __( 'Sent, without the attached files: they aren\'t kept after the first try.', 'remaily' ) : __( 'Sent.', 'remaily' ) ] );
 			},
 			'permission_callback' => static fn( \WP_REST_Request $request ) => Entries::POST_TYPE === get_post_type( (int) $request['id'] ) && current_user_can( 'edit_post', (int) $request['id'] ),
 			'args'                => [ 'id' => [ 'type' => 'integer', 'required' => true ] ],
@@ -398,6 +402,26 @@ JS;
 	}
 
 	/**
+	 * The names of the files a message came with: they're gone, so its mail goes again without them
+	 *
+	 * @param int $id Entry ID
+	 *
+	 * @return string[]
+	 */
+	public static function files( $id ) {
+		$data  = json_decode( (string) get_post_meta( (int) $id, '_remaily_data', true ), true );
+		$names = [];
+
+		foreach ( is_array( $data ) ? $data : [] as $item ) {
+			if ( 'file' === ( $item['type'] ?? '' ) && '' !== trim( (string) ( $item['value'] ?? '' ) ) ) {
+				$names[] = trim( (string) $item['value'] );
+			}
+		}
+
+		return $names;
+	}
+
+	/**
 	 * On an entry whose mail failed: Send mail again
 	 *
 	 * @param int $id Entry ID
@@ -414,6 +438,11 @@ JS;
 		];
 		?>
 		<button type="button" class="vlt-settings-page__button is-primary" data-remaily-resend="<?php echo esc_attr( (string) wp_json_encode( $config ) ); ?>"><?php Icons::the_glyph( 'mail-forward' ); ?><span><?php esc_html_e( 'Send mail again', 'remaily' ); ?></span></button>
+		<?php $files = self::files( $id ); ?>
+		<?php if ( $files ) : ?>
+			<?php /* translators: %s: file names */ ?>
+			<p class="vlt-settings-page__note is-warning is-outside" data-remaily-resend-files><?php echo esc_html( sprintf( __( 'The mail goes again without its files (%s): files are deleted once the form is sent, so they can\'t be attached again.', 'remaily' ), implode( ', ', $files ) ) ); ?></p>
+		<?php endif; ?>
 		<p class="vlt-settings-page__note is-outside" data-remaily-resend-status role="status" hidden></p>
 		<?php
 		wp_print_inline_script_tag( <<<'JS'
@@ -423,7 +452,8 @@ JS;
 	const config = JSON.parse(button.dataset.remailyResend);
 	const status = document.querySelector('[data-remaily-resend-status]');
 	// Under the head, not in the row of buttons
-	document.querySelector('.remaily-entry__head')?.after(status);
+	const files = document.querySelector('[data-remaily-resend-files]');
+	document.querySelector('.remaily-entry__head')?.after(...[files, status].filter(Boolean));
 	button.addEventListener('click', async () => {
 		button.disabled = true;
 		status.className = 'vlt-settings-page__note is-outside';
@@ -436,6 +466,7 @@ JS;
 			status.classList.add(response.ok ? 'is-success' : 'is-error');
 			if (response.ok) {
 				button.remove();
+				files?.remove();
 				document.querySelector('.remaily-entry__head .remaily-entry-flag')?.remove();
 				return;
 			}

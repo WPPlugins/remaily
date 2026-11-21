@@ -3,6 +3,7 @@
  * checks it and sends it without a reload
  */
 import { resetCaptchas, setupSmartCaptcha } from './captcha.js';
+import { setupFiles } from './files.js';
 import { load } from './load.js';
 import { setupRepeaters } from './repeater.js';
 import { track } from './stats.js';
@@ -296,6 +297,11 @@ export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 
 		if (el.type === 'file') {
 			const max = Number(el.dataset.remailyMaxSize || 0);
+
+			if (el.dataset.remailyMaxFiles && el.files.length > Number(el.dataset.remailyMaxFiles)) {
+				return 'upload_too_many';
+			}
+
 			const accept = (el.accept || '').toLowerCase().split(',').filter(Boolean);
 
 			for (const file of el.files) {
@@ -413,6 +419,13 @@ export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 		try {
 			for (const fn of beforeSend) {
 				await fn(form);
+			}
+
+			// A browser's autofill may fill the hidden spam trap too: that's a person, not a bot
+			const trap = form.querySelector('.remaily__hp input');
+
+			if (trap?.value && [':autofill', ':-webkit-autofill'].some((selector) => { try { return trap.matches(selector); } catch { return false; } })) {
+				trap.value = '';
 			}
 
 			let res = await post(true);
@@ -661,6 +674,7 @@ export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 	};
 
 	setupSmartCaptcha(form);
+	setupFiles(form);
 	dates();
 
 	// What only some forms need, each a file of its own loaded with them: the steps, the draft (the editor's preview

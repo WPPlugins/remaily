@@ -39,6 +39,18 @@ class AddonsPage {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 40 );
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'menu_style' ] );
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue' ] );
+		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'plugins_style' ] );
+	}
+
+	/**
+	 * Plugins: the row an add-on's Activate link points at (activate_url()) clear of the admin bar, and marked
+	 *
+	 * @param string $hook Admin page hook
+	 */
+	public static function plugins_style( $hook ) {
+		if ( 'plugins.php' === $hook ) {
+			wp_add_inline_style( 'list-tables', '#the-list input[id^="checkbox_"]{scroll-margin-top:30vh}#the-list tr:has(input:target)>*{background:#f0f6fc}' );
+		}
 	}
 
 	/**
@@ -481,11 +493,54 @@ class AddonsPage {
 
 		foreach ( $catalog as $slug => $item ) {
 			if ( !isset( $cards[ $slug ] ) ) {
-				$cards[ $slug ] = wp_parse_args( (array) $item, [ 'name' => $slug, 'description' => '', 'premium' => false, 'category' => '', 'tags' => [], 'url' => '', 'icon' => '', 'color' => '', 'docs' => '', 'version' => '' ] ) + [ 'installed' => false ];
+				$cards[ $slug ] = wp_parse_args( (array) $item, [ 'name' => $slug, 'description' => '', 'premium' => false, 'category' => '', 'tags' => [], 'url' => '', 'icon' => '', 'color' => '', 'docs' => '', 'version' => '' ] ) + [ 'installed' => false, 'plugin' => self::plugin_file( $slug, (array) $item ) ];
 			}
 		}
 
 		return $cards;
+	}
+
+	/**
+	 * The plugin file of an add-on that is on the site but not active ('' when it isn't there): the catalog's
+	 * 'plugin', or the one in the folder remaily-{slug}
+	 *
+	 * @param string $slug Slug
+	 * @param array  $item Catalog entry
+	 *
+	 * @return string Such as remaily-calculator/remaily-calculator.php
+	 */
+	private static function plugin_file( $slug, array $item ) {
+		static $plugins = null;
+
+		if ( null === $plugins ) {
+			if ( !function_exists( 'get_plugins' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+
+			$plugins = array_keys( get_plugins() );
+		}
+
+		$wanted = (string) ( $item['plugin'] ?? '' );
+
+		foreach ( $plugins as $file ) {
+			if ( ( '' !== $wanted ? $file === $wanted : 0 === strpos( $file, 'remaily-' . $slug . '/' ) ) && !is_plugin_active( $file ) ) {
+				return $file;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * The add-on's row on the Plugins page, to activate it there: the inactive ones, scrolled to its row (WordPress
+	 * gives each row's checkbox the ID checkbox_{md5 of the plugin file})
+	 *
+	 * @param string $file Plugin file
+	 *
+	 * @return string
+	 */
+	private static function activate_url( $file ) {
+		return add_query_arg( 'plugin_status', 'inactive', self_admin_url( 'plugins.php' ) ) . '#checkbox_' . md5( $file );
 	}
 
 	/**
@@ -498,7 +553,7 @@ class AddonsPage {
 	 */
 	private static function state( $slug, array $card ) {
 		if ( !$card['installed'] ) {
-			return [ __( 'Available', 'remaily' ), 'brand' ];
+			return '' !== ( $card['plugin'] ?? '' ) ? [ __( 'Not active', 'remaily' ), 'muted' ] : [ __( 'Available', 'remaily' ), 'brand' ];
 		}
 
 		$addon = Addons::all()[ $slug ];
@@ -532,7 +587,7 @@ class AddonsPage {
 		$categories = self::categories( $cards );
 		$filters    = [ 'all' => [ __( 'All', 'remaily' ), $cards, 'blocks' ], 'installed' => [ __( 'Installed', 'remaily' ), $installed, 'circle-check' ], 'available' => [ __( 'Available', 'remaily' ), $available, 'download' ] ];
 		?>
-		<div class="wrap vlt-settings-page">
+		<div class="wrap vlt-settings-page" data-remaily-addons-page>
 			<h1 class="screen-reader-text"><?php esc_html_e( 'Add-ons', 'remaily' ); ?></h1>
 			<hr class="wp-header-end">
 
@@ -654,7 +709,7 @@ class AddonsPage {
 
 		$tags = array_map( 'strval', (array) $card['tags'] );
 		$meta = array_filter( [ $card['premium'] ? __( 'Premium', 'remaily' ) : __( 'Free', 'remaily' ), $card['version'] ? 'v' . $card['version'] : '' ] );
-		$find = strtolower( implode( ' ', array_merge( [ $card['name'], $card['description'], $card['category'] ], $tags ) ) );
+		$find = mb_strtolower( implode( ' ', array_merge( [ $card['name'], $card['description'], $card['category'] ], $tags ) ) );
 		?>
 		<article class="remaily-addon" data-remaily-card="<?php echo esc_attr( $slug ); ?>" data-remaily-category="<?php echo esc_attr( '' !== (string) $card['category'] ? self::category_key( (string) $card['category'] ) : '' ); ?>" data-remaily-find="<?php echo esc_attr( $find ); ?>">
 			<header class="remaily-addon__head">
@@ -684,6 +739,10 @@ class AddonsPage {
 						<button type="button" class="vlt-settings-page__button" data-remaily-open="<?php echo esc_attr( $slug ); ?>"><?php Icons::the_glyph( 'settings' ); ?><?php esc_html_e( 'Settings', 'remaily' ); ?></button>
 						<?php if ( $card['docs'] ) : ?>
 							<a class="vlt-settings-page__button is-link" href="<?php echo esc_url( $card['docs'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Docs', 'remaily' ); ?></a>
+						<?php endif; ?>
+					<?php elseif ( '' !== ( $card['plugin'] ?? '' ) ) : ?>
+						<?php if ( current_user_can( 'activate_plugin', $card['plugin'] ) ) : ?>
+							<a class="vlt-settings-page__button is-primary" href="<?php echo esc_url( self::activate_url( $card['plugin'] ) ); ?>" ><?php Icons::the_glyph( 'plug' ); ?><?php esc_html_e( 'Activate', 'remaily' ); ?></a>
 						<?php endif; ?>
 					<?php elseif ( $card['url'] ) : ?>
 						<a class="vlt-settings-page__button is-primary" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener"><?php Icons::the_glyph( 'external-link' ); ?><?php echo $card['premium'] ? esc_html__( 'Get add-on', 'remaily' ) : esc_html__( 'Download', 'remaily' ); ?></a>
@@ -817,9 +876,9 @@ class AddonsPage {
 	 */
 	public static function script_data() {
 		return [
-			'rest'  => esc_url_raw( rest_url( Rest::NS . '/addons/' ) ),
-			'nonce' => wp_create_nonce( 'wp_rest' ),
-			'error' => __( 'Couldn\'t save. Try again.', 'remaily' ),
+			'rest'       => esc_url_raw( rest_url( Rest::NS . '/addons/' ) ),
+			'nonce'      => wp_create_nonce( 'wp_rest' ),
+			'error'      => __( 'Couldn\'t save. Try again.', 'remaily' ),
 		];
 	}
 

@@ -263,7 +263,7 @@ class Renderer {
 			$fields[ $name ] = (array) apply_filters( 'remaily_field', $field, $form );
 
 			// The author's own words may hold values from the visit ({page_title}…)
-			foreach ( [ 'placeholder', 'label', 'content' ] as $key ) {
+			foreach ( [ 'placeholder', 'label', 'content', 'picker_text', 'picker_note' ] as $key ) {
 				if ( isset( $fields[ $name ][ $key ] ) ) {
 					$fields[ $name ][ $key ] = Defaults::expand( $fields[ $name ][ $key ], $fields[ $name ], (array) ( $args['atts'] ?? [] ) );
 				}

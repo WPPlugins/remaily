@@ -43,7 +43,20 @@ class Honeypot {
 	 * @return bool
 	 */
 	public static function is_spam( Submission $submission ) {
-		return self::on( $submission->form() ) && '' !== trim( (string) $submission->raw( self::NAME ) );
+		$value = strtolower( trim( (string) $submission->raw( self::NAME ) ) );
+
+		if ( !self::on( $submission->form() ) || '' === $value ) {
+			return false;
+		}
+
+		// A browser's autofill copies a value the person typed (their name, email, site) into it: not a bot
+		foreach ( $submission->posted() as $posted ) {
+			if ( is_string( $posted ) && strtolower( trim( $posted ) ) === $value ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

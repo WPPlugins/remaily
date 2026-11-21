@@ -43,13 +43,30 @@
 	border: 0;
 	// A tab on the field's line: square where it meets it
 	border-radius: 4px 4px 0 0;
+	// Straight onto the field under the pointer: themes animate every button (transition: all), which made it trail
+	transition: background-color .15s !important;
 	z-index: 10;
 
 	&[hidden] {
 		display: none;
 	}
 
+	// A turn of the gear on hover, a tooth's worth (45°), so it ends looking the same
+	svg {
+		transition: transform .3s ease;
+	}
+
 	&:hover {
 		background: $brand-hover;
+
+		svg {
+			transform: rotate(45deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		svg {
+			transition: none;
+		}
 	}
 }

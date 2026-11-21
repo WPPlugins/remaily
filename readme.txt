@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,7 +90,7 @@ Connect an AI service in Settings → Connectors and turn on what you want: form
 
 * **Templates** — every part of a form can be overridden by your theme.
 * **CSS variables** — colors, spacing and corners without touching templates.
-* **Popular themes** — Astra, Kadence, GeneratePress, Blocksy, Neve, Hello Elementor and Twenty Twenty-Five out of the box.
+* **Popular themes** — Astra, Kadence, GeneratePress, Blocksy, Neve, Hello Elementor, Twenty Twenty-Five and Ipsum out of the box.
 * **Hooks** — for every step, and ready forms your theme can ship.
 
 = ⚡ Light and Private =
@@ -179,6 +179,17 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.2 =
+* New: a file field lists the files picked, each with a button to take it out; several files add up as they're picked.
+* New: "Drop zone" for file fields, a box visitors drop files on.
+* New: "Max files" for file fields that take several.
+* New: your own words on a file field's button or drop zone, with {max_size}, {types} and {max_files}.
+* New: colored field icons in the editor; the remaily_colored_icons filter brings back the line ones.
+* New: an add-on that is installed but not active gets an Activate button on the Add-ons page.
+* New: an entry whose mail is sent again says its files can't go with it, as they aren't kept.
+* Fix: a browser's autofill no longer gets a message turned down as spam.
+* Fix: a slider no longer gets a frame from themes such as Kadence.
 
 = 1.0.1 =
 * New: forms in steps, with Back, Next and progress.

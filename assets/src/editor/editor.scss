@@ -317,14 +317,36 @@
 // The shortcode, to select or copy with the button at its end, as tall as the buttons beside it
 .remaily-head__code {
 	display: inline-flex;
-	box-sizing: border-box;
 	align-items: stretch;
 	min-width: 0;
 	height: 40px;
+	box-sizing: border-box;
 	background: #fff;
 	border: 1px solid var(--re-border-strong);
 	border-radius: var(--re-radius);
 	transition: border-color .15s;
+
+	// Where a pointer hovers: the shortcode's start, fading out, opening whole while pointed at or focused
+	@media (hover: hover) {
+		input {
+			max-width: 11ch;
+			transition: max-width .2s ease;
+			-webkit-mask-image: linear-gradient(to right, #000 55%, transparent);
+			mask-image: linear-gradient(to right, #000 55%, transparent);
+		}
+
+		&:is(:hover, :focus-within) input {
+			max-width: 32ch;
+			-webkit-mask-image: none;
+			mask-image: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		input {
+			transition: none;
+		}
+	}
 
 	&:is(:hover, :focus-within) {
 		border-color: var(--re-text-2);
@@ -344,8 +366,8 @@
 		color: var(--re-text);
 		background: none;
 		border: 0;
-		box-shadow: none;
 		outline: none;
+		box-shadow: none;
 	}
 
 	button {
@@ -377,28 +399,6 @@
 
 	&.is-copied button {
 		color: var(--re-success, #00a32a);
-	}
-
-	// Where a pointer hovers: the shortcode's start, fading out, opening whole while pointed at or focused
-	@media (hover: hover) {
-		input {
-			max-width: 11ch;
-			-webkit-mask-image: linear-gradient(to right, #000 55%, transparent);
-			mask-image: linear-gradient(to right, #000 55%, transparent);
-			transition: max-width .2s ease;
-		}
-
-		&:is(:hover, :focus-within) input {
-			max-width: 32ch;
-			-webkit-mask-image: none;
-			mask-image: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		input {
-			transition: none;
-		}
 	}
 }
 
@@ -528,8 +528,8 @@
 	border-bottom: 1px solid var(--re-border);
 
 	> span {
-		margin-inline-end: 4px;
 		color: var(--re-muted, #646970);
+		margin-inline-end: 4px;
 	}
 
 	button {
@@ -545,8 +545,8 @@
 
 		&:hover,
 		&:focus-visible {
-			outline: none;
 			background: var(--re-bg);
+			outline: none;
 		}
 
 		// The one the form shows: soft, so the chips in the code stay the page's blue
@@ -584,8 +584,8 @@
 		line-height: inherit;
 		color: inherit;
 		background: none;
-		box-shadow: none;
 		border-radius: 6px;
+		box-shadow: none;
 	}
 }
 
@@ -601,8 +601,8 @@
 	right: auto;
 	left: 0;
 	width: 300px;
-	max-block-size: min(420px, 60vh);
 	overflow-y: auto;
+	max-block-size: min(420px, 60vh);
 	overscroll-behavior: contain;
 }
 
@@ -651,10 +651,10 @@
 }
 
 .remaily-start__none {
-	padding-block: 10px;
 	font-weight: 400;
 	text-transform: none;
 	letter-spacing: 0;
+	padding-block: 10px;
 }
 
 // Chips inside HTML tags: named above the code
@@ -757,8 +757,8 @@
 	ul {
 		display: grid;
 		gap: 4px;
-		margin: 0;
 		padding: 0;
+		margin: 0;
 		list-style: none;
 	}
 
@@ -807,14 +807,14 @@
 	}
 
 	pre {
-		margin: 0;
 		padding: 12px;
+		margin: 0;
 		color: var(--re-text-2);
-		overflow-x: auto;
-		white-space: pre;
 		tab-size: 4;
+		white-space: pre;
 		background: var(--re-bg);
 		border-radius: var(--re-radius);
+		overflow-x: auto;
 	}
 
 	p {
@@ -840,8 +840,8 @@
 	> button {
 		padding: 0;
 		font-size: 12px;
-		white-space: nowrap;
 		color: var(--re-muted);
+		white-space: nowrap;
 		cursor: pointer;
 		background: none;
 		border: 0;
@@ -972,8 +972,8 @@
 // click in it reaches the line, so the caret goes there
 .remaily-token {
 	display: inline-block;
-	padding-block: 3px;
 	pointer-events: none;
+	padding-block: 3px;
 
 	> * {
 		pointer-events: auto;
@@ -1014,9 +1014,14 @@
 
 	transition: box-shadow .15s, background-color .15s;
 
+	// One 16px place for every icon, so every chip is as tall: a line icon 12px in it, a colored one fills it
 	svg {
+		box-sizing: content-box;
+		display: block;
+		flex: none;
 		width: 12px;
 		height: 12px;
+		padding: 2px;
 	}
 
 	&:hover {
@@ -1163,9 +1168,9 @@
 	&::before {
 		content: "";
 		position: absolute;
-		z-index: -1;
 		pointer-events: none;
 		background: var(--remaily-box);
+		z-index: -1;
 		inset: 0 calc(var(--remaily-shift) * -1);
 	}
 }
@@ -1566,6 +1571,19 @@
 .remaily-more {
 	position: relative;
 
+	// The More button opens a menu, it isn't dragged; the field types in the menu are
+	> .remaily-palette__item {
+		cursor: pointer;
+	}
+
+	.remaily-more__menu > button[draggable="true"] {
+		cursor: grab;
+
+		&:active {
+			cursor: grabbing;
+		}
+	}
+
 	.remaily-palette__item .remaily-icon:last-child svg {
 		width: 12px;
 		height: 12px;
@@ -1580,6 +1598,24 @@
 	right: auto;
 	left: 0;
 	width: 280px;
+	// Never past the bottom of the window: what doesn't fit scrolls inside it
+	max-height: min(70vh, 640px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	// A long one, more than 8 (palette.js, WIDE_FROM): two columns, so it stays short
+	&.is-wide {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		// Every tile as tall as the tallest
+		grid-auto-rows: 1fr;
+		align-items: stretch;
+		width: 560px;
+		max-width: calc(100vw - 48px);
+
+		@media (max-width: 680px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 
 	.is-end & {
 		right: 0;
@@ -1946,8 +1982,8 @@
 	border-radius: 999px;
 
 	button {
-		flex-shrink: 0;
 		display: inline-grid;
+		flex-shrink: 0;
 		place-items: center;
 		width: 20px;
 		height: 20px;
@@ -1973,9 +2009,9 @@
 
 .remaily-countries__name {
 	min-width: 0;
-	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	overflow: hidden;
 }
 
 .remaily-countries__search {
@@ -2040,7 +2076,6 @@
 .remaily-format__toggle {
 	position: absolute;
 	top: 50%;
-	inset-inline-end: 6px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2053,6 +2088,7 @@
 	border: 0;
 	border-radius: 4px;
 	transform: translateY(-50%);
+	inset-inline-end: 6px;
 
 	&:hover,
 	&.is-active {
@@ -2095,9 +2131,9 @@
 
 .remaily-suggest__name {
 	min-width: 0;
-	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	overflow: hidden;
 }
 
 .remaily-suggest__caret {
@@ -2139,13 +2175,13 @@
 .remaily-pick {
 	display: inline-flex;
 	gap: 10px;
-	font: inherit;
-	cursor: pointer;
 	align-items: center;
 	min-height: 48px;
 	padding: 8px 16px 8px 10px;
+	font: inherit;
 	font-weight: var(--re-semibold);
 	color: var(--re-text);
+	cursor: pointer;
 	background: #fff;
 	border: 1px solid var(--re-border-strong);
 	border-radius: var(--re-radius);
@@ -2275,10 +2311,10 @@
 	align-items: center;
 	min-height: 36px;
 	padding: 0 10px;
-	white-space: nowrap;
 	font-size: 13px;
 	font-weight: var(--re-medium);
 	color: var(--re-muted);
+	white-space: nowrap;
 	cursor: pointer;
 	background: none;
 	border: 0;
@@ -2459,9 +2495,9 @@
 
 // History (parts/revisions.js): the saves, each a row of when and who, what changed, and Restore
 .remaily-dialog.is-history .remaily-dialog__box {
+	grid-template-rows: auto auto minmax(0, 1fr);
 	width: min(640px, 100%);
 	max-height: calc(100vh - 48px);
-	grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .remaily-history {
@@ -2470,9 +2506,9 @@
 	min-height: 0;
 	padding: 0;
 	margin: 0 -24px -24px;
-	overflow-y: auto;
 	list-style: none;
 	border-top: 1px solid var(--re-border);
+	overflow-y: auto;
 
 	> li {
 		display: grid;
@@ -2483,17 +2519,17 @@
 		margin: 0;
 		border-bottom: 1px solid var(--re-border);
 
-		&:last-child {
-			border-bottom: 0;
-		}
-
 		@media (max-width: 600px) {
 			grid-template-columns: minmax(0, 1fr) auto;
 
 			.remaily-history__changes {
-				grid-row: 2;
 				grid-column: 1 / -1;
+				grid-row: 2;
 			}
+		}
+
+		&:last-child {
+			border-bottom: 0;
 		}
 	}
 }
@@ -2719,6 +2755,13 @@
 // Phones and small tablets (WordPress's own mobile admin): everything wraps, nothing scrolls sideways
 
 @media (max-width: 782px) {
+
+	// A touch screen shows the shortcode whole: it takes its share of the row
+	@media (hover: none) {
+		.remaily-head__actions .remaily-head__code {
+			flex: 1 1 auto;
+		}
+	}
 	// WordPress pads the content 10px on the left only: the same air on the right
 	.remaily-editor-wrap {
 		margin: 0 10px 0 0;
@@ -2771,13 +2814,6 @@
 		flex: 1 1 auto;
 	}
 
-	// A touch screen shows the shortcode whole: it takes its share of the row
-	@media (hover: none) {
-		.remaily-head__actions .remaily-head__code {
-			flex: 1 1 auto;
-		}
-	}
-
 	.remaily-workspace__bar {
 		flex-wrap: wrap;
 	}
@@ -2807,9 +2843,9 @@
 		position: absolute;
 		width: 1px;
 		height: 1px;
+		white-space: nowrap;
 		overflow: hidden;
 		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 }
 
@@ -2880,8 +2916,8 @@
 
 @container workspace (max-width: 900px) {
 	.remaily-workspace__bar {
-		padding-bottom: 0;
 		row-gap: 0;
+		padding-bottom: 0;
 	}
 
 	.remaily-workspace__tools {
@@ -2906,17 +2942,17 @@
 
 // An add-on's tab while its license isn't active (AddonTab)
 .remaily-readonly {
-	margin: 0 0 20px;
 	padding: 12px 16px;
-	border-radius: var(--re-radius);
-	background: #fcf9e8;
+	margin: 0 0 20px;
 	color: var(--re-text-2);
+	background: #fcf9e8;
+	border-radius: var(--re-radius);
 }
 
 .remaily-readonly__body {
 	min-width: 0;
-	margin: 0;
 	padding: 0;
+	margin: 0;
 	border: 0;
 	opacity: .65;
 }
@@ -2954,19 +2990,19 @@
 }
 
 .remaily-tree__notice {
-	margin: 0;
 	padding: 12px 16px;
-	border-radius: var(--re-radius);
-	background: var(--re-accent-soft);
+	margin: 0;
 	color: var(--re-text-2);
+	background: var(--re-accent-soft);
+	border-radius: var(--re-radius);
 
 	&.is-warning {
 		background: #fcf9e8;
 	}
 
 	&.is-danger {
-		background: #fcf0f1;
 		color: var(--re-danger);
+		background: #fcf0f1;
 	}
 
 	&.is-success {
@@ -2976,9 +3012,9 @@
 
 // The fields on the CSS and JavaScript tabs: still there, but they go into the markup only
 .remaily-palette.is-off {
-	opacity: .45;
 	pointer-events: none;
 	user-select: none;
+	opacity: .45;
 }
 
 // Pairs (tree.js MapControl): a name, the value it takes, remove
@@ -3015,4 +3051,18 @@
 		color: var(--re-danger);
 		background: var(--re-bg);
 	}
+}
+
+// Colored field icons (icons-color.js): larger than the line ones, their detail needs the room. A chip keeps to its
+// line of code
+.remaily-icon svg.is-color,
+.remaily-palette__item .remaily-icon svg.is-color {
+	width: 18px;
+	height: 18px;
+}
+
+.remaily-chip svg.is-color {
+	width: 16px;
+	height: 16px;
+	padding: 0;
 }

@@ -6,8 +6,10 @@ import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon } from '../icons.js';
 
-// The More menu's width, to open it the other way when it would leave the screen
+// The More menu's width, to open it the other way when it would leave the screen; a long one has two columns
 const MENU_WIDTH = 296;
+const WIDE_WIDTH = 576;
+const WIDE_FROM = 9;
 
 /**
  * @param {Object}   props
@@ -21,6 +23,7 @@ const Palette = ({ items, disabled, onInsert, onDrag }) => {
 	const [more, setMore] = useState(false);
 	const main = items.filter((item) => 'more' !== item.menu);
 	const rest = items.filter((item) => 'more' === item.menu);
+	const wide = rest.length >= WIDE_FROM;
 
 	// A click anywhere else closes it
 	useEffect(() => {
@@ -38,7 +41,8 @@ const Palette = ({ items, disabled, onInsert, onDrag }) => {
 	const toggle = (e) => {
 		// Opens the other way when the menu would leave the screen at its end (the left on an RTL screen)
 		const { left, right } = e.currentTarget.getBoundingClientRect();
-		const overflows = 'rtl' === getComputedStyle(e.currentTarget).direction ? right - MENU_WIDTH < 0 : left + MENU_WIDTH > document.documentElement.clientWidth;
+		const width = wide ? WIDE_WIDTH : MENU_WIDTH;
+		const overflows = 'rtl' === getComputedStyle(e.currentTarget).direction ? right - width < 0 : left + width > document.documentElement.clientWidth;
 
 		setMore(more ? false : overflows ? 'end' : 'start');
 	};
@@ -67,7 +71,7 @@ const Palette = ({ items, disabled, onInsert, onDrag }) => {
 							<Icon name="chevron" />
 						</button>
 						{more && (
-							<span className="remaily-save__menu remaily-more__menu" role="menu">
+							<span className={`remaily-save__menu remaily-more__menu${wide ? ' is-wide' : ''}`} role="menu">
 								{rest.map((item) => (
 									<button
 										key={item.name}
