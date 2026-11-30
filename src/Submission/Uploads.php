@@ -177,6 +177,33 @@ class Uploads {
 	}
 
 	/**
+	 * Write a file made on the server (a signature's PNG) into a folder of its own, as an upload is kept
+	 *
+	 * @param string $bytes Contents
+	 * @param string $name  File name
+	 * @param string $type  MIME type
+	 *
+	 * @return array|null [ 'name', 'path', 'size', 'type' ]
+	 */
+	public static function store_data( $bytes, $name, $type ) {
+		$folder = self::dir() . '/' . wp_generate_password( 20, false );
+		$name   = sanitize_file_name( $name );
+		$path   = $folder . '/' . $name;
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file of our own, in our private folder
+		if ( !wp_mkdir_p( $folder ) || false === file_put_contents( $path, (string) $bytes ) ) {
+			return null;
+		}
+
+		return [
+			'name' => $name,
+			'path' => $path,
+			'size' => strlen( (string) $bytes ),
+			'type' => (string) $type,
+		];
+	}
+
+	/**
 	 * Move a file into a folder of its own, through WordPress's upload handling
 	 *
 	 * @param array $file File

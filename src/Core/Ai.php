@@ -15,7 +15,7 @@ if ( !defined( 'ABSPATH' ) ) {
  */
 class Ai {
 	// Field types whose values are never sent: files, payments, the form's own machinery
-	const SKIPPED = [ 'file', 'payment', 'submit', 'hidden', 'captcha', 'quiz', 'acceptance', 'output', 'count' ];
+	const SKIPPED = [ 'file', 'signature', 'payment', 'submit', 'hidden', 'captcha', 'quiz', 'acceptance', 'output', 'count' ];
 
 	// The most of a message sent
 	const LENGTH = 4000;

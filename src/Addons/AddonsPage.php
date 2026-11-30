@@ -57,7 +57,7 @@ class AddonsPage {
 	 * The add-ons' cards, the most wanted first: what each one is, shown before it's installed and after (the add-on itself only says how
 	 * it runs, through remaily_addons)
 	 *
-	 * @return array [ slug => [ name, description, premium, category, tags, url, icon, color ] ]
+	 * @return array [ slug => [ name, description, premium, pay_what_you_want (free on Gumroad, any price), category, tags, url, icon, color ] ]
 	 */
 	public static function catalog() {
 		return (array) apply_filters( 'remaily_addons_catalog', [
@@ -105,6 +105,7 @@ class AddonsPage {
 				'name'        => __( 'Analytics', 'remaily' ),
 				'description' => __( 'Count each message and payment in Google Analytics 4, Tag Manager, Yandex Metrica and the Meta Pixel, with its value. See how many start a form, and the field where the rest give up.', 'remaily' ),
 				'premium'     => true,
+				'pay_what_you_want' => true,
 				'category'    => __( 'Analytics', 'remaily' ),
 				'tags'        => [ __( 'Conversions', 'remaily' ), __( 'Goals', 'remaily' ), __( 'Ads', 'remaily' ) ],
 				'url'         => 'https://vlthemes.gumroad.com/l/remaily-analytics-addon',
@@ -115,11 +116,34 @@ class AddonsPage {
 				'name'        => 'Telegram',
 				'description' => __( 'Get each message in Telegram the moment it\'s sent: in your own chat, your team\'s group or a channel. No more checking your mail every five minutes.', 'remaily' ),
 				'premium'     => true,
+				'pay_what_you_want' => true,
 				'category'    => __( 'Messengers', 'remaily' ),
 				'tags'        => [ __( 'Notifications', 'remaily' ), __( 'Bots', 'remaily' ), __( 'Groups', 'remaily' ) ],
 				'url'         => 'https://vlthemes.gumroad.com/l/remaily-telegram-addon',
 				'icon'        => Icons::icon( 'telegram' ),
 				'color'       => '#e6f4fc',
+			],
+			'slack' => [
+				'name'        => 'Slack',
+				'description' => __( 'Get each message in a Slack channel the moment it\'s sent, where your team already talks. One channel for every form, or one of its own for any form.', 'remaily' ),
+				'premium'     => true,
+				'pay_what_you_want' => true,
+				'category'    => __( 'Messengers', 'remaily' ),
+				'tags'        => [ __( 'Notifications', 'remaily' ), __( 'Channels', 'remaily' ), __( 'Teams', 'remaily' ) ],
+				'url'         => 'https://vlthemes.gumroad.com/l/remaily-slack-addon',
+				'icon'        => Icons::icon( 'slack' ),
+				'color'       => '#f6ecf5',
+			],
+			'discord' => [
+				'name'        => 'Discord',
+				'description' => __( 'Get each message in a Discord channel the moment it\'s sent: your team\'s server or your community\'s. Nothing a visitor types can ping @everyone.', 'remaily' ),
+				'premium'     => true,
+				'pay_what_you_want' => true,
+				'category'    => __( 'Messengers', 'remaily' ),
+				'tags'        => [ __( 'Notifications', 'remaily' ), __( 'Channels', 'remaily' ), __( 'Communities', 'remaily' ) ],
+				'url'         => 'https://vlthemes.gumroad.com/l/remaily-discord-addon',
+				'icon'        => Icons::icon( 'discord' ),
+				'color'       => '#eef0fe',
 			],
 			'helpscout' => [
 				'name'        => 'Help Scout',
@@ -476,6 +500,7 @@ class AddonsPage {
 				'name'        => $pick( 'name', $slug ),
 				'description' => $pick( 'description' ),
 				'premium'     => $addon['premium'],
+				'pay_what_you_want' => !empty( $item['pay_what_you_want'] ),
 				'category'    => $pick( 'category' ),
 				'tags'        => $pick( 'tags', [] ),
 				'url'         => $pick( 'url' ),
@@ -493,7 +518,7 @@ class AddonsPage {
 
 		foreach ( $catalog as $slug => $item ) {
 			if ( !isset( $cards[ $slug ] ) ) {
-				$cards[ $slug ] = wp_parse_args( (array) $item, [ 'name' => $slug, 'description' => '', 'premium' => false, 'category' => '', 'tags' => [], 'url' => '', 'icon' => '', 'color' => '', 'docs' => '', 'version' => '' ] ) + [ 'installed' => false, 'plugin' => self::plugin_file( $slug, (array) $item ) ];
+				$cards[ $slug ] = wp_parse_args( (array) $item, [ 'name' => $slug, 'description' => '', 'premium' => false, 'pay_what_you_want' => false, 'category' => '', 'tags' => [], 'url' => '', 'icon' => '', 'color' => '', 'docs' => '', 'version' => '' ] ) + [ 'installed' => false, 'plugin' => self::plugin_file( $slug, (array) $item ) ];
 			}
 		}
 
@@ -585,7 +610,13 @@ class AddonsPage {
 		}
 
 		$categories = self::categories( $cards );
+		$free       = array_filter( $cards, static fn( $card ) => $card['pay_what_you_want'] );
 		$filters    = [ 'all' => [ __( 'All', 'remaily' ), $cards, 'blocks' ], 'installed' => [ __( 'Installed', 'remaily' ), $installed, 'circle-check' ], 'available' => [ __( 'Available', 'remaily' ), $available, 'download' ] ];
+
+		// Free ones (pay what you want), when there are any
+		if ( $free ) {
+			$filters['free'] = [ __( 'Free', 'remaily' ), $free, 'gift' ];
+		}
 		?>
 		<div class="wrap vlt-settings-page" data-remaily-addons-page>
 			<h1 class="screen-reader-text"><?php esc_html_e( 'Add-ons', 'remaily' ); ?></h1>
@@ -639,7 +670,7 @@ class AddonsPage {
 				<div class="vlt-settings-page__panels">
 					<div class="vlt-settings-page__head">
 						<h2><?php esc_html_e( 'Add-ons', 'remaily' ); ?></h2>
-						<p><?php esc_html_e( 'Each add-on is a plugin of its own: install it as any plugin, then open its Settings here to set it up and to turn it on or off.', 'remaily' ); ?></p>
+						<p><?php esc_html_e( 'Each add-on is a plugin of its own: install it as any plugin, then open its Settings here to set it up and to turn it on or off. Some are free on Gumroad: pay what you want for them, or nothing.', 'remaily' ); ?></p>
 					</div>
 
 					<?php
@@ -708,14 +739,19 @@ class AddonsPage {
 		[ $state, $tone ] = self::state( $slug, $card );
 
 		$tags = array_map( 'strval', (array) $card['tags'] );
-		$meta = array_filter( [ $card['premium'] ? __( 'Premium', 'remaily' ) : __( 'Free', 'remaily' ), $card['version'] ? 'v' . $card['version'] : '' ] );
+		$meta = array_filter( [ $card['pay_what_you_want'] ? __( 'Free, pay what you want', 'remaily' ) : ( $card['premium'] ? __( 'Premium', 'remaily' ) : __( 'Free', 'remaily' ) ), $card['version'] ? 'v' . $card['version'] : '' ] );
 		$find = mb_strtolower( implode( ' ', array_merge( [ $card['name'], $card['description'], $card['category'] ], $tags ) ) );
 		?>
-		<article class="remaily-addon" data-remaily-card="<?php echo esc_attr( $slug ); ?>" data-remaily-category="<?php echo esc_attr( '' !== (string) $card['category'] ? self::category_key( (string) $card['category'] ) : '' ); ?>" data-remaily-find="<?php echo esc_attr( $find ); ?>">
+		<article class="remaily-addon" data-remaily-card="<?php echo esc_attr( $slug ); ?>" data-remaily-free="<?php echo $card['pay_what_you_want'] ? '1' : '0'; ?>" data-remaily-category="<?php echo esc_attr( '' !== (string) $card['category'] ? self::category_key( (string) $card['category'] ) : '' ); ?>" data-remaily-find="<?php echo esc_attr( $find ); ?>">
 			<header class="remaily-addon__head">
 				<?php self::the_icon( $card ); ?>
 				<div class="remaily-addon__titles">
-					<h3 class="remaily-addon__name"><?php echo esc_html( $card['name'] ); ?></h3>
+					<h3 class="remaily-addon__name">
+						<?php echo esc_html( $card['name'] ); ?>
+						<?php if ( $card['pay_what_you_want'] ) : ?>
+							<span class="remaily-addon__free"><?php esc_html_e( 'Free', 'remaily' ); ?></span>
+						<?php endif; ?>
+					</h3>
 					<?php if ( $card['category'] ) : ?>
 						<p class="remaily-addon__category"><?php echo esc_html( $card['category'] ); ?></p>
 					<?php endif; ?>
@@ -745,7 +781,7 @@ class AddonsPage {
 							<a class="vlt-settings-page__button is-primary" href="<?php echo esc_url( self::activate_url( $card['plugin'] ) ); ?>" ><?php Icons::the_glyph( 'plug' ); ?><?php esc_html_e( 'Activate', 'remaily' ); ?></a>
 						<?php endif; ?>
 					<?php elseif ( $card['url'] ) : ?>
-						<a class="vlt-settings-page__button is-primary" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener"><?php Icons::the_glyph( 'external-link' ); ?><?php echo $card['premium'] ? esc_html__( 'Get add-on', 'remaily' ) : esc_html__( 'Download', 'remaily' ); ?></a>
+						<a class="vlt-settings-page__button is-primary" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener"><?php Icons::the_glyph( 'external-link' ); ?><?php echo $card['pay_what_you_want'] ? esc_html__( 'Get it free', 'remaily' ) : ( $card['premium'] ? esc_html__( 'Get add-on', 'remaily' ) : esc_html__( 'Download', 'remaily' ) ); ?></a>
 					<?php endif; ?>
 				</span>
 				<span class="remaily-addon__meta"><?php echo esc_html( implode( ' · ', $meta ) ); ?></span>

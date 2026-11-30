@@ -58,7 +58,7 @@
 				var inGroup = 0;
 
 				group.querySelectorAll( '[data-remaily-card]' ).forEach( function ( card ) {
-					var show = ( 'all' === view.filter || group.dataset.remailyGroup === view.filter ) && ( ! view.category || card.dataset.remailyCategory === view.category ) && ( ! words || -1 < card.dataset.remailyFind.indexOf( words ) );
+					var show = ( 'all' === view.filter || group.dataset.remailyGroup === view.filter || ( 'free' === view.filter && '1' === card.dataset.remailyFree ) ) && ( ! view.category || card.dataset.remailyCategory === view.category ) && ( ! words || -1 < card.dataset.remailyFind.indexOf( words ) );
 
 					card.hidden = ! show;
 					inGroup += show ? 1 : 0;

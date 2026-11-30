@@ -30,6 +30,7 @@ class FieldRegistry {
 		Acceptance::class,
 		Quiz::class,
 		Rating::class,
+		Signature::class,
 		File::class,
 		Hidden::class,
 		Submit::class,

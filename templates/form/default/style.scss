@@ -486,6 +486,74 @@
 
 	}
 
+	// A Signature field: a dashed box like the drop zone, solid in the accent once signed
+	.remaily-signature__pad {
+		background: var(--remaily-form-default--field-bg);
+		border: var(--remaily-form-default--border-width) dashed color-mix(in srgb, var(--remaily-form-default--border), currentColor 25%);
+		border-radius: var(--remaily-form-default--field-radius);
+		transition: border-color var(--remaily-transition), box-shadow var(--remaily-transition);
+	}
+
+	.remaily-signature.is-signed .remaily-signature__pad {
+		border-style: solid;
+		border-color: var(--remaily-accent);
+	}
+
+	.remaily-signature:has(.remaily-signature__value:focus-visible) .remaily-signature__pad,
+	.remaily-signature__pad:focus-within {
+		box-shadow: var(--remaily-focus-ring);
+	}
+
+	.remaily-signature:has([aria-invalid="true"]) .remaily-signature__pad {
+		border-color: var(--remaily-danger);
+	}
+
+	.remaily-signature__modes {
+		display: inline-flex;
+		gap: 2px;
+		margin-block-end: .5em;
+		padding: 3px;
+		background: var(--remaily-form-default--button-secondary-bg);
+		border-radius: var(--remaily-form-default--button-radius);
+	}
+
+	.remaily-signature__mode {
+		margin: 0;
+		padding: .3em .9em;
+		font: inherit;
+		font-size: .9em;
+		color: inherit;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: calc(var(--remaily-form-default--button-radius) - 2px);
+		opacity: .7;
+
+		&[aria-pressed="true"] {
+			background: var(--remaily-form-default--field-bg);
+			box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+			opacity: 1;
+		}
+	}
+
+	.remaily-signature__foot {
+		display: flex;
+		justify-content: flex-end;
+		margin-block-start: .35em;
+	}
+
+	.remaily-signature__clear {
+		margin: 0;
+		padding: .2em 0;
+		font: inherit;
+		font-size: .9em;
+		color: var(--remaily-accent);
+		cursor: pointer;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
 	// Faded with opacity, not the muted color: a see-through stroke is darker where an icon's lines cross
 	.remaily-file__icon {
 		inline-size: 1.75em;

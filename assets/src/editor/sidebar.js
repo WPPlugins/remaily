@@ -265,6 +265,15 @@ export const FieldSidebar = ({ name, field, fields, template, onChange, onRename
 				onChange={onType}
 			/>
 
+			{uses('required') && (
+				<Toggle
+					label={__( 'Required', 'remaily' )}
+					help={__( 'Visitors must fill it in before they can send the form. Add a * to its label in the code so they know.', 'remaily' )}
+					checked={field.required}
+					onChange={(v) => set('required', v)}
+				/>
+			)}
+
 			{type?.docs && (
 				<p className="remaily-side__note">
 					<a href={type.docs} target="_blank" rel="noopener noreferrer">
@@ -276,15 +285,6 @@ export const FieldSidebar = ({ name, field, fields, template, onChange, onRename
 			{Object.entries(type?.schema || {}).map(([id, def]) => (
 				<Control key={id} id={id} def={def} name={name} field={field} set={set} fieldNames={fieldNames} fields={fields} />
 			))}
-
-			{uses('required') && (
-				<Toggle
-					label={__( 'Required', 'remaily' )}
-					help={__( 'Visitors must fill it in before they can send the form. Add a * to its label in the code so they know.', 'remaily' )}
-					checked={field.required}
-					onChange={(v) => set('required', v)}
-				/>
-			)}
 
 			{uses('style') && Object.keys(styles).length > 0 && (
 				// Styles stay a list: a theme adds its own

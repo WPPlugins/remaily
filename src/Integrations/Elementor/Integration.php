@@ -3,7 +3,6 @@
 namespace VLT\Remaily\Integrations\Elementor;
 
 use VLT\Remaily\Admin\Admin;
-use VLT\Remaily\Admin\Icons;
 use VLT\Remaily\Forms\Form;
 use VLT\Remaily\Front\Renderer;
 
@@ -39,10 +38,18 @@ class Integration {
 	}
 
 	/**
-	 * The widget's icon in Elementor's panel: the same Re:Maily mark as the block and the WPBakery element
+	 * The widget in Elementor's panel, as Forma's: the Re:Maily mark in the panel's icon color, the plugin's name on a
+	 * badge in the brand blue
 	 */
 	public static function editor_icon() {
-		wp_add_inline_style( 'elementor-editor', '.remaily-eicon{display:inline-block;width:1em;height:1em;background:url("' . esc_url( Icons::logo_url() ) . '") center/contain no-repeat}' );
+		$item = '#elementor-panel-elements-wrapper .elementor-element .icon';
+
+		wp_add_inline_style(
+			'elementor-editor',
+			$item . '{position:relative}'
+			. '.remaily-eicon::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:middle;background-color:currentColor;mask:url("' . esc_url( REMAILY_URL . 'assets/icons/menu.svg' ) . '") center/contain no-repeat}'
+			. $item . ' .remaily-label::after{content:"Re:Maily";position:absolute;top:3px;inset-inline-end:3px;padding:2px 4px;font-family:var(--e-a-font-family);font-size:9px;font-style:normal;font-weight:600;line-height:1.2;letter-spacing:.02em;color:#fff;background:#3858e9;border-radius:3px}'
+		);
 	}
 
 	/**

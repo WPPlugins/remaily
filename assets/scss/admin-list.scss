@@ -302,6 +302,17 @@ $list-colors: (
 	color: var(--muted);
 }
 
+// A Signature field's image, on white as it was drawn
+.remaily-entry__signature {
+	display: block;
+	width: 100%;
+	max-width: 320px;
+	height: auto;
+	background: #fff;
+	border: 1px solid var(--border, #dcdcde);
+	border-radius: 4px;
+}
+
 .remaily-entry__subtitle {
 	margin: 28px 0 4px;
 	font-size: 14px;

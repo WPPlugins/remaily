@@ -156,6 +156,11 @@ class Entries {
 				'type'  => $field['type'],
 				'value' => $submission->text( $name ),
 			];
+
+			// A signature drawn: its image, shown on the entry
+			if ( 'signature' === $field['type'] && \VLT\Remaily\Fields\Signature::png( $submission->posted( $name ) ) ) {
+				$data[ $name ]['image'] = (string) $submission->posted( $name );
+			}
 		}
 
 		$data = (array) apply_filters( 'remaily_entry_data', $data, $submission );

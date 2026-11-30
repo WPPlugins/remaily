@@ -25,7 +25,7 @@ const MailPanel = ({ title, intro, mail, onChange, focus, files }) => {
 			{files.length > 0 && (!String(mail.attachments || '').trim() || String(mail.attachments).split(/[\s,;]+/).filter(Boolean).every((tag) => files.includes(tag.replace(/^\[|\]$/g, '')))) ? (
 				<ChipsControl
 					label={__( 'Attach the files sent with', 'remaily' )}
-					help={__( 'The files visitors upload go with this mail.', 'remaily' )}
+					help={__( 'The files visitors upload, and signatures as images, go with this mail.', 'remaily' )}
 					value={mail.attachments}
 					options={Object.fromEntries(files.map((name) => [`[${name}]`, name]))}
 					placeholder={__( 'Pick a file field', 'remaily' )}
@@ -42,7 +42,7 @@ const MailPanel = ({ title, intro, mail, onChange, focus, files }) => {
 const MailTab = ({ config, template, update }) => {
 	const focus = useRef(null);
 	const fields = placed(template).fields.filter((n) => typeOf(config.fields[n]?.type)?.submits);
-	const files = fields.filter((n) => config.fields[n]?.type === 'file');
+	const files = fields.filter((n) => ['file', 'signature'].includes(config.fields[n]?.type));
 	const insert = (tag) => {
 		const target = focus.current;
 

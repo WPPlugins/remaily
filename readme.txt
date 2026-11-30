@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,7 +30,7 @@ Your markup, with a blue chip for each field. Drag fields in, click one to set i
 * **CSS and JavaScript tabs** — styles and code for one form only.
 * **Describe your form** — say what you need and the site's AI writes it.
 
-= 🧩 23 Field Types =
+= 🧩 24 Field Types =
 
 * **Text, Email, URL, Textarea** — with min and max length, placeholders and browser autofill.
 * **Phone** — formats itself as visitors type, for one country or a list they pick from.
@@ -40,6 +40,7 @@ Your markup, with a blue chip for each field. Drag fields in, click one to set i
 * **Country** — a list of countries with flags, all or only the ones you choose.
 * **File** — images, audio, video, PDF or text, checked and kept safe until mailed.
 * **Rating** — stars, hearts or thumbs up.
+* **Signature** — signed with a mouse or a finger, or the name typed; mailed as an image and kept in Entries.
 * **Confirm** — "type your email again", checked against the first.
 * **Acceptance, Quiz** — a consent box, and a question bots can't answer.
 * **Output, Count** — repeat what someone types ("Thanks, Olga!"), or count the characters left.
@@ -107,12 +108,12 @@ Connect an AI service in Settings → Connectors and turn on what you want: form
 
 = 🧰 Add-ons =
 
-For jobs only some sites have:
+For jobs only some sites have. Telegram, Slack, Discord and Analytics are free: pay what you want for them, or nothing.
 
 * **Bookings** — free time slots into Google Calendar.
 * **Calculator and Coupons** — totals, prices and promo codes.
 * **Post Submissions** — each message becomes a post.
-* **Telegram, WhatsApp, Google Sheets, Analytics** — messages where you work.
+* **Telegram, WhatsApp, Slack, Discord, Google Sheets, Analytics** — messages where you work.
 * **Mailchimp, MailerLite, Kit, Brevo** — the people who write to you join your list.
 * **More payments** — Square, Authorize.Net, Mercado Pago, YooKassa, Robokassa, Razorpay.
 * **Purchase codes** — ThemeForest, Gumroad, Lemon Squeezy, EDD, Paddle and Freemius buyers only.
@@ -179,6 +180,17 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.3 =
+* New: Signature field, drawn with a mouse or a finger or typed, mailed as signature.png and shown on the entry.
+* New: Slack and Discord add-ons on the Add-ons page.
+* New: fields copied in the editor take their settings along, so a form pasted on another site keeps its fields.
+* Changed: the Telegram, Slack, Discord and Analytics add-ons are free, pay what you want; their cards carry a Free badge, and a Free filter lists them.
+* Changed: the Elementor widget is called Contact Form, with the Re:Maily mark in the panel's colors and a Re:Maily badge.
+* Changed: Required sits right under Field type in the field's settings.
+* Changed: abilities name the capability they need (WordPress 7.2), so AI and MCP clients see what a user may run.
+* Changed: a simpler gear in Preview, which keeps its look on themes that style every button.
+* Fix: Escape closes the "Describe your form" window when no AI is connected.
 
 = 1.0.2 =
 * New: a file field lists the files picked, each with a button to take it out; several files add up as they're picked.

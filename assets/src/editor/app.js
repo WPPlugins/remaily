@@ -300,6 +300,9 @@ const App = () => {
 
 				return { ...c, fields, groups };
 			}),
+		// Settings that came with pasted chips, such as from a form on another site (cm/paste.js)
+		pasteSettings: (pasted) =>
+			setConfig((c) => ({ ...c, fields: { ...c.fields, ...pasted.fields }, groups: { ...c.groups, ...pasted.groups } })),
 		wrap,
 		save: () => save(status),
 	};

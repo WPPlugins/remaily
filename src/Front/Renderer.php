@@ -130,10 +130,11 @@ class Renderer {
 	public static function script_data() {
 		return [
 			'restUrl' => esc_url_raw( rest_url( 'remaily/v1/' ) ),
-			// The parts only some forms need, loaded as they do: steps, a draft
+			// The parts only some forms need, loaded as they do: steps, a draft, a signature pad
 			'parts'   => [
-				'steps' => esc_url_raw( Assets::src( 'remaily-front-steps' ) ),
-				'draft' => esc_url_raw( Assets::src( 'remaily-front-draft' ) ),
+				'steps'     => esc_url_raw( Assets::src( 'remaily-front-steps' ) ),
+				'draft'     => esc_url_raw( Assets::src( 'remaily-front-draft' ) ),
+				'signature' => esc_url_raw( Assets::src( 'remaily-front-signature' ) ),
 			],
 		];
 	}

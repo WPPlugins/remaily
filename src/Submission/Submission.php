@@ -61,6 +61,13 @@ class Submission {
 	private $upload_errors = [];
 
 	/**
+	 * Signature fields' images written as files for the mail, by field name (files())
+	 *
+	 * @var array
+	 */
+	private $signatures = [];
+
+	/**
 	 * Groups hidden by their conditions
 	 *
 	 * @var string[]
@@ -298,8 +305,11 @@ class Submission {
 
 		// Files go once mailed, unless something (entries) keeps them
 		if ( !apply_filters( 'remaily_keep_uploads', false, $this ) ) {
-			foreach ( array_keys( $this->form->fields() ) as $name ) {
-				Uploads::delete( $this->files( $name ) );
+			foreach ( $this->form->fields() as $name => $field ) {
+				// A signature only has a file once the mail asked for one
+				if ( 'signature' !== $field['type'] || isset( $this->signatures[ $name ] ) ) {
+					Uploads::delete( $this->files( $name ) );
+				}
 			}
 		}
 
@@ -308,7 +318,8 @@ class Submission {
 			'message' => $this->message,
 			'invalid' => $this->invalid,
 			'data'    => $this->data,
-			'posted'  => array_filter( $this->posted, fn( $name ) => 'file' !== ( $this->form->field( $name )['type'] ?? '' ), ARRAY_FILTER_USE_KEY ),
+			// Files can't be put back, nor a signature (a large image the page doesn't need)
+			'posted'  => array_filter( $this->posted, fn( $name ) => !in_array( $this->form->field( $name )['type'] ?? '', [ 'file', 'signature' ], true ), ARRAY_FILTER_USE_KEY ),
 		];
 	}
 
@@ -370,13 +381,48 @@ class Submission {
 	 * @return array [ [ 'name', 'path', 'size', 'type' ], … ]
 	 */
 	public function files( $name ) {
-		if ( 'file' !== ( $this->form->field( $name )['type'] ?? '' ) || empty( $this->posted[ $name ] ) ) {
+		$type = $this->form->field( $name )['type'] ?? '';
+
+		if ( 'signature' === $type ) {
+			return $this->signature_files( $name );
+		}
+
+		if ( 'file' !== $type || empty( $this->posted[ $name ] ) ) {
 			return [];
 		}
 
 		$files = (array) $this->posted[ $name ];
 
 		return Repeater::of( $this->form, $name ) ? array_merge( [], ...array_values( array_map( 'array_values', array_filter( $files, 'is_array' ) ) ) ) : $files;
+	}
+
+	/**
+	 * A Signature field's images as files, written once (Uploads::store_data()): {name}.png, of every row when it
+	 * repeats; a name typed has none
+	 *
+	 * @param string $name Field name
+	 *
+	 * @return array [ [ 'name', 'path', 'size', 'type' ], … ]
+	 */
+	private function signature_files( $name ) {
+		if ( !isset( $this->signatures[ $name ] ) ) {
+			$values = $this->posted[ $name ] ?? '';
+			$values = Repeater::of( $this->form, $name ) && is_array( $values ) ? array_values( $values ) : [ $values ];
+			$files  = [];
+
+			foreach ( $values as $i => $value ) {
+				$png  = \VLT\Remaily\Fields\Signature::png( $value );
+				$file = '' !== $png ? Uploads::store_data( $png, $name . ( $i ? '-' . ( $i + 1 ) : '' ) . '.png', 'image/png' ) : null;
+
+				if ( $file ) {
+					$files[] = $file;
+				}
+			}
+
+			$this->signatures[ $name ] = $files;
+		}
+
+		return $this->signatures[ $name ];
 	}
 
 	/**

@@ -57,6 +57,7 @@ class Assets {
 			// Parts of the front script only some forms need, loaded by it (Renderer::script_data())
 			'remaily-front-steps'    => [ 'build' => 'front-steps' ],
 			'remaily-front-draft'    => [ 'build' => 'front-draft' ],
+			'remaily-front-signature' => [ 'build' => 'front-signature' ],
 			'remaily-preview'        => [ 'script' => 'js/preview.js', 'style' => 'css/preview.css' ],
 			'remaily-admin-bar'      => [ 'script' => 'js/admin-bar.js', 'style' => 'css/admin-bar.css', 'deps' => [ 'admin-bar' ] ],
 

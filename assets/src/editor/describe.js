@@ -2,7 +2,7 @@
  * Describe your form: a sentence becomes the form's fields, groups, mails and messages, written by the site's AI
  * (Api\Describe). Applied unsaved, with Undo.
  */
-import { createInterpolateElement, useState } from '@wordpress/element';
+import { createInterpolateElement, useEffect, useRef, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 import { Button, Textarea } from './controls.js';
@@ -13,6 +13,23 @@ const Describe = ({ doc, onApply, onClose }) => {
 	const [text, setText] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
+	const close = useRef(null);
+	const closing = useRef(onClose);
+
+	closing.current = onClose;
+
+	// Escape closes it wherever the focus is; with no AI there's no box to type in, so the focus goes to Close
+	useEffect(() => {
+		const key = (e) => e.key === 'Escape' && closing.current();
+
+		if (!data.aiAvailable) {
+			close.current?.focus();
+		}
+
+		document.addEventListener('keydown', key);
+
+		return () => document.removeEventListener('keydown', key);
+	}, []);
 
 	const build = () => {
 		setBusy(true);
@@ -25,11 +42,11 @@ const Describe = ({ doc, onApply, onClose }) => {
 	};
 
 	return (
-		<div className="remaily-dialog" role="dialog" aria-modal="true" aria-labelledby="remaily-describe-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+		<div className="remaily-dialog" role="dialog" aria-modal="true" aria-labelledby="remaily-describe-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
 			<div className="remaily-dialog__box">
 				<div className="remaily-dialog__head">
 					<h2 id="remaily-describe-title">{__( 'Describe your form', 'remaily' )}</h2>
-					<button type="button" className="remaily-dialog__close" onClick={onClose} aria-label={__( 'Close', 'remaily' )}>
+					<button ref={close} type="button" className="remaily-dialog__close" onClick={onClose} aria-label={__( 'Close', 'remaily' )}>
 						<Icon name="close" />
 					</button>
 				</div>

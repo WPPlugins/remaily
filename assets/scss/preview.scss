@@ -29,8 +29,11 @@
 	outline: 1px dashed $brand;
 }
 
-// On the line of the field under the pointer, at its top end: opens its settings in the editor
-.remaily-preview-edit {
+// On the line of the field under the pointer, at its top end: opens its settings in the editor. A theme styles every
+// button (fills, hover pseudo-elements, cursor effects): all of that is undone first
+button.remaily-preview-edit.remaily-preview-edit {
+	all: unset;
+	box-sizing: border-box;
 	position: absolute;
 	display: grid;
 	place-items: center;
@@ -49,6 +52,20 @@
 
 	&[hidden] {
 		display: none;
+	}
+
+	&::before,
+	&::after {
+		content: none !important;
+		display: none !important;
+	}
+
+	svg {
+		display: block;
+		width: 16px;
+		height: 16px;
+		fill: none !important;
+		stroke: currentColor !important;
 	}
 
 	// A turn of the gear on hover, a tooth's worth (45°), so it ends looking the same

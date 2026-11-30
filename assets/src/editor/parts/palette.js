@@ -9,7 +9,7 @@ import { Icon } from '../icons.js';
 // The More menu's width, to open it the other way when it would leave the screen; a long one has two columns
 const MENU_WIDTH = 296;
 const WIDE_WIDTH = 576;
-const WIDE_FROM = 9;
+const WIDE_FROM = 10;
 
 /**
  * @param {Object}   props

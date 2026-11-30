@@ -117,6 +117,9 @@ class EntryView {
 											</tr>
 										<?php endforeach; ?>
 									</table>
+								<?php elseif ( !empty( $item['image'] ) && \VLT\Remaily\Fields\Signature::png( $item['image'] ) ) : ?>
+									<?php // Checked as a PNG above: a data URL esc_url() would drop ?>
+									<img class="remaily-entry__signature" src="<?php echo esc_attr( $item['image'] ); ?>" alt="<?php esc_attr_e( 'Signature', 'remaily' ); ?>">
 								<?php elseif ( '' === trim( $item['value'] ) ) : ?>
 									<span class="remaily-entry__empty"><?php esc_html_e( 'Left empty', 'remaily' ); ?></span>
 								<?php elseif ( 'email' === $item['type'] && is_email( $item['value'] ) ) : ?>

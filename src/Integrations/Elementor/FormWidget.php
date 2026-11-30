@@ -31,7 +31,8 @@ class FormWidget extends Widget_Base {
 	 * @return string
 	 */
 	public function get_title() {
-		return __( 'Re:Maily Contact Form', 'remaily' );
+		// The plugin's name is on the badge (Integration::editor_icon())
+		return __( 'Contact Form', 'remaily' );
 	}
 
 	/**
@@ -40,8 +41,8 @@ class FormWidget extends Widget_Base {
 	 * @return string
 	 */
 	public function get_icon() {
-		// The Re:Maily mark, drawn by Integration::editor_icon()
-		return 'remaily-eicon';
+		// The Re:Maily mark and its badge, drawn by Integration::editor_icon()
+		return 'remaily-eicon remaily-label';
 	}
 
 	/**

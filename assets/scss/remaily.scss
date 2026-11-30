@@ -185,6 +185,102 @@
 	opacity: var(--remaily-busy-opacity);
 }
 
+// A Signature field (fields/signature/): the pad shows once its script runs (is-ready), the input that carries the
+// signature out of sight then; without the script that input is a text box for the name. No specificity
+:where(.remaily-signature) {
+	position: relative;
+	inline-size: 100%;
+}
+
+// Hiding wins over a theme's display (two classes); the look stays without specificity
+.remaily-signature:not(.is-ready) > :not(.remaily-control) {
+	display: none;
+}
+
+:where(.remaily-signature.is-ready) > .remaily-signature__value {
+	position: absolute;
+	inset-block-end: 0;
+	inline-size: 1px;
+	block-size: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	opacity: 0;
+}
+
+:where(.remaily-signature__pad) {
+	position: relative;
+	box-sizing: border-box;
+	overflow: hidden;
+	touch-action: none;
+	cursor: crosshair;
+}
+
+:where(.remaily-signature__canvas) {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+:where(.remaily-signature__line, .remaily-signature__hint, .remaily-signature__typed) {
+	position: absolute;
+	inset-inline: 1.25em;
+	pointer-events: none;
+}
+
+:where(.remaily-signature__line) {
+	inset-block-end: 28%;
+	border-block-end: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+
+:where(.remaily-signature__hint) {
+	inset-block-end: calc(28% + .4em);
+	opacity: .45;
+}
+
+.remaily-signature.is-signed .remaily-signature__hint,
+.remaily-signature[data-mode="type"] .remaily-signature__hint {
+	display: none;
+}
+
+// Typing the name: a box on the line, its text drawn on the canvas in the handwriting font. Over a theme's own input
+// look (two classes), or its font and color would show instead
+.remaily-signature .remaily-signature__typed {
+	inset-block-end: calc(28% + 2px);
+	inline-size: auto;
+	block-size: auto;
+	min-block-size: 0;
+	pointer-events: auto;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	font: 2.2em/1.2 var(--remaily-signature-font, "Segoe Script", "Bradley Hand", "Snell Roundhand", "Brush Script MT", cursive);
+	letter-spacing: normal;
+	text-transform: none;
+	color: transparent;
+	caret-color: var(--remaily-signature-pen, currentColor);
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	outline: none;
+}
+
+.remaily-signature .remaily-signature__typed::placeholder {
+	font-family: inherit;
+	color: var(--remaily-signature-pen, #8c8f94);
+	opacity: .4;
+}
+
+.remaily-signature[data-mode="draw"] .remaily-signature__typed {
+	display: none;
+}
+
+:where(.remaily-signature[data-mode="type"] .remaily-signature__pad) {
+	cursor: text;
+}
+
 // The response: its icon beside the text, centered on the first line whatever the theme's line height.
 // Colors from the tokens for every style; no specificity, so a theme changes the type or the radius
 :where(.remaily-alert) {

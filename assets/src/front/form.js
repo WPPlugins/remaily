@@ -675,6 +675,13 @@ export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 
 	setupSmartCaptcha(form);
 	setupFiles(form);
+
+	// Signature pads: their own file, loaded only for a form with one
+	if (form.querySelector('[data-remaily-signature]')) {
+		part('signature')
+			.then(({ setupSignatures }) => setupSignatures(form))
+			.catch(() => {});
+	}
 	dates();
 
 	// What only some forms need, each a file of its own loaded with them: the steps, the draft (the editor's preview

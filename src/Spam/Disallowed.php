@@ -31,7 +31,7 @@ class Disallowed {
 		foreach ( $submission->form()->fields() as $name => $field ) {
 			$type = FieldRegistry::get( $field['type'] );
 
-			if ( $type && $type->submits() && 'file' !== $field['type'] ) {
+			if ( $type && $type->submits() && !in_array( $field['type'], [ 'file', 'signature' ], true ) ) {
 				$value  = $submission->posted( $name );
 				$text[] = is_array( $value ) ? implode( "\n", array_filter( $value, 'is_scalar' ) ) : (string) $value;
 			}

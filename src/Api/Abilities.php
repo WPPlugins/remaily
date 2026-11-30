@@ -302,6 +302,11 @@ class Abilities {
 	 * @param bool   $idempotent Running it again with the same input changes nothing more
 	 */
 	private static function add( $name, array $args, $readonly = false, $idempotent = false ) {
+		// WordPress 7.2 checks it before the permission callback and lists it to clients; 7.1 doesn't know the key
+		if ( method_exists( 'WP_Ability', 'get_required_capabilities' ) ) {
+			$args['required_capabilities'] = [ Admin::CAPABILITY ];
+		}
+
 		wp_register_ability( self::CATEGORY . '/' . $name, $args + [
 			'category' => self::CATEGORY,
 			'meta'     => [
