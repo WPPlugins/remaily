@@ -30,6 +30,7 @@ class EntriesList {
 		add_action( 'pre_get_posts', [ __CLASS__, 'query' ] );
 		add_filter( 'bulk_actions-edit-' . Entries::POST_TYPE, [ __CLASS__, 'bulk_actions' ] );
 		add_filter( 'views_edit-' . Entries::POST_TYPE, [ __CLASS__, 'views' ] );
+		add_filter( 'post_date_column_status', [ __CLASS__, 'date_status' ], 10, 2 );
 	}
 
 	/**
@@ -195,8 +196,21 @@ class EntriesList {
 	 * @return array
 	 */
 	public static function views( $views ) {
-		unset( $views['mine'] );
+		// An entry is never a draft: "Published" would only repeat All
+		unset( $views['mine'], $views['publish'] );
 
 		return $views;
+	}
+
+	/**
+	 * The date alone in an entry's Date column, without "Published"
+	 *
+	 * @param string   $status Status
+	 * @param \WP_Post $post   Post
+	 *
+	 * @return string
+	 */
+	public static function date_status( $status, $post ) {
+		return Entries::POST_TYPE === $post->post_type ? '' : $status;
 	}
 }

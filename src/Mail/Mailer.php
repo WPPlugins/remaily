@@ -103,7 +103,7 @@ class Mailer {
 	 * @return string[] Paths
 	 */
 	private static function attachments( $text, Submission $submission ) {
-		preg_match_all( '/\[([a-zA-Z][\w-]*)\]/', $text, $matches );
+		preg_match_all( '/\[([a-zA-Z_][\w-]*)\]/', $text, $matches );
 
 		$paths = [];
 
@@ -115,7 +115,15 @@ class Mailer {
 			}
 		}
 
-		return $paths;
+		/**
+		 * The files a mail carries: an add-on adds its own for a tag of its own in Attachments, such as
+		 * [_entry_pdf] (remaily_attachment_tags lists it in the editor)
+		 *
+		 * @param string[]   $paths      Paths
+		 * @param string     $text       The mail's Attachments
+		 * @param Submission $submission Submission
+		 */
+		return (array) apply_filters( 'remaily_mail_attachments', $paths, $text, $submission );
 	}
 
 	/**

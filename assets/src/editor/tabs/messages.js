@@ -29,10 +29,22 @@ const MessagesTab = ({ config, template, update }) => {
 		groups.push({ title: __( 'Steps', 'remaily' ), keys: data.stepMessages });
 	}
 
-	// Messages of the settings that are on (Logged-in users only…)
+	// A field taken only once: "Already sent"
+	if (placed(template).fields.some((n) => config.fields[n]?.unique) && (data.uniqueMessages || []).length) {
+		groups.push({ title: __( 'Only once', 'remaily' ), keys: data.uniqueMessages });
+	}
+
+	// Messages of the settings that are on (Logged-in users only…); settings of one title share a group
 	Object.entries(data.settingMessages || {}).forEach(([setting, keys]) => {
 		if (config.settings[setting] && keys.length) {
-			groups.push({ title: data.settingTitles?.[setting] || setting, keys });
+			const title = data.settingTitles?.[setting] || setting;
+			const same = groups.find((group) => group.title === title);
+
+			if (same) {
+				same.keys = [...same.keys, ...keys];
+			} else {
+				groups.push({ title, keys });
+			}
 		}
 	});
 

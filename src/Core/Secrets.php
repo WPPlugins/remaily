@@ -9,14 +9,14 @@ if ( !defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The settings' secrets (payment keys, captcha secrets, add-ons' API keys) kept by WordPress's Secrets API (7.2+),
+ * The settings' secrets (payment keys, captcha secrets, add-ons' API keys) kept by WordPress's Secrets API once it has one,
  * encrypted with WP_SECRETS_KEY, instead of as plain text in remaily_settings.
  *
  * A secret control's value goes to wp_set_secret( 'remaily/{its path}' ) when the settings are saved, and the option
  * keeps a mark in its place ("wp-secret:remaily/payments-stripe-secret"). Every read of the option gets the values
  * back (option_remaily_settings), so Re:Maily and its add-ons read their keys as before, wherever they read them.
  *
- * Where the Secrets API can't keep it (WordPress before 7.2, or no WP_SECRETS_KEY yet) the value stays in the option
+ * Where the Secrets API can't keep it (a WordPress without it: it was taken out of 7.2; or no WP_SECRETS_KEY yet) the value stays in the option
  * as it always did, and moves into the Secrets API on a later visit once it can.
  */
 class Secrets {
@@ -54,7 +54,7 @@ class Secrets {
 	}
 
 	/**
-	 * Whether this site keeps the keys encrypted: on, no-key (7.2 without WP_SECRETS_KEY) or old-wp (before 7.2)
+	 * Whether this site keeps the keys encrypted: on, no-key (the API without WP_SECRETS_KEY) or old-wp (no API)
 	 *
 	 * @return string
 	 */
@@ -67,9 +67,10 @@ class Secrets {
 	}
 
 	/**
-	 * The state as a badge: [ label, tone, what to do, where, the link's words ]
+	 * The state as a badge: [ label, tone, what to do, where, the link's words ]; none without the API, as there is
+	 * nothing to do then: keys are kept as every plugin keeps them
 	 *
-	 * @return array
+	 * @return array|null
 	 */
 	public static function badge() {
 		$state = self::state();
@@ -82,7 +83,7 @@ class Secrets {
 			return [ __( 'Keys not encrypted', 'remaily' ), 'warning', __( 'The keys on this tab are kept as plain text in the database. Add WP_SECRETS_KEY to wp-config.php to keep them encrypted; Site Health shows how.', 'remaily' ), admin_url( 'site-health.php' ), __( 'Open Site Health', 'remaily' ) ];
 		}
 
-		return [ __( 'Keys not encrypted', 'remaily' ), 'warning', __( 'The keys on this tab are kept as plain text in the database. Update WordPress to 7.2 or later to keep them encrypted: they move there on their own.', 'remaily' ), current_user_can( 'update_core' ) ? admin_url( 'update-core.php' ) : '', __( 'Update WordPress', 'remaily' ) ];
+		return null;
 	}
 
 	/**
@@ -222,7 +223,7 @@ class Secrets {
 
 		array_walk_recursive( $values, static function ( &$value ) {
 			if ( is_string( $value ) && self::is_mark( $value ) ) {
-				// A mark without its secret (WordPress before 7.2 again, a key gone): not set up, never the mark
+				// A mark without its secret (the API gone again, as from 7.2's betas to its release; a key gone): not set up, never the mark
 				$value = (string) self::get( substr( $value, strlen( self::MARK ) ) );
 			}
 		} );
@@ -232,7 +233,7 @@ class Secrets {
 
 	/**
 	 * Move the secrets still in the option into the Secrets API, once it can take them: on the first visit to the
-	 * admin after WordPress 7.2, or after WP_SECRETS_KEY is added; looked for at most hourly
+	 * admin after WordPress has the API, or after WP_SECRETS_KEY is added; looked for at most hourly
 	 */
 	public static function migrate() {
 		if ( !self::available() || !current_user_can( 'manage_options' ) || get_transient( self::CHECKED ) ) {

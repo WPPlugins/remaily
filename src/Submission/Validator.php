@@ -41,7 +41,7 @@ class Validator {
 
 			foreach ( $checks as $i => $key ) {
 				$one     = [ 'name' => $key ] + $field;
-				$problem = $type->validate( $values[ $i ], $one, $submission );
+				$problem = $type->validate( $values[ $i ], $one, $submission ) ?: Unique::check( $values[ $i ], $one, $form );
 				$message = (string) apply_filters( 'remaily_validate_' . $field['type'], $problem ? Messages::get( $form, $problem ) : '', $values[ $i ], $one, $submission );
 
 				if ( '' !== $message ) {

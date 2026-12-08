@@ -1850,8 +1850,18 @@
 	letter-spacing: -.01em;
 }
 
-// A service's logo before its name (Brevo)
-.remaily-panel__title.has-logo {
+// What Test mode or "Don't send mail" means, while it is on
+.remaily-panel__warning {
+	padding: 12px 16px;
+	margin: 0;
+	color: var(--re-text-2);
+	background: #fcf9e8;
+	border-left: 4px solid #dba617;
+	border-radius: var(--re-radius);
+}
+
+// A service's logo before its name (Brevo), or a warning
+.remaily-panel__title:is(.has-logo, .has-icon) {
 	display: flex;
 	gap: 10px;
 	align-items: center;

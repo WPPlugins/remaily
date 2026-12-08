@@ -99,6 +99,8 @@ class Remaily {
 		Renderer::init();
 		Rest::init();
 		\VLT\Remaily\Forms\Revisions::init();
+		\VLT\Remaily\Forms\Limits::init();
+		\VLT\Remaily\Submission\Unique::init();
 		NoScript::init();
 		Preview::init();
 

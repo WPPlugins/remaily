@@ -229,7 +229,8 @@ class Health {
 		}
 
 		$url      = trailingslashit( wp_upload_dir()['baseurl'] ) . basename( $dir ) . '/' . self::PROBE;
-		$response = wp_remote_get( $url, [ 'timeout' => 10, 'sslverify' => false, 'redirection' => 0 ] );
+		// A request to this site itself: SSL checked as WordPress checks its own (Site Health's loopback)
+		$response = wp_remote_get( $url, [ 'timeout' => 10, 'sslverify' => apply_filters( 'https_local_ssl_verify', false ), 'redirection' => 0 ] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter
 		wp_delete_file( $file );
 
 		if ( !is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) && $token === trim( wp_remote_retrieve_body( $response ) ) ) {

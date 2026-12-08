@@ -34,6 +34,7 @@
 @mixin button-look {
 	padding: var(--remaily-form-default--button-padding);
 	font: inherit;
+	font-family: var(--remaily-form-default--button-font);
 	font-size: var(--remaily-form-default--button-font-size);
 	font-weight: var(--remaily-form-default--button-weight);
 	line-height: var(--remaily-form-default--button-line-height);
@@ -42,7 +43,7 @@
 	color: var(--remaily-form-default--button-color);
 	text-decoration: none;
 	background: var(--remaily-form-default--button-bg);
-	border: 0;
+	border: var(--remaily-form-default--button-border);
 	border-radius: var(--remaily-form-default--button-radius);
 	// A theme's shadows on every button (Astra's) aren't the form's
 	box-shadow: none;
@@ -78,6 +79,8 @@
 	--remaily-form-default--check-border-width: var(--remaily-check-border-width);
 	--remaily-form-default--choice-gap: var(--remaily-choice-gap);
 	--remaily-form-default--help-size: var(--remaily-help-size);
+	--remaily-form-default--button-font: var(--remaily-button-font);
+	--remaily-form-default--button-border: var(--remaily-button-border);
 	--remaily-form-default--button-font-size: var(--remaily-button-font-size);
 	--remaily-form-default--button-line-height: var(--remaily-button-line-height);
 	--remaily-form-default--button-transform: var(--remaily-button-transform);
@@ -554,6 +557,7 @@
 		box-shadow: none;
 	}
 
+
 	// Faded with opacity, not the muted color: a see-through stroke is darker where an icon's lines cross
 	.remaily-file__icon {
 		inline-size: 1.75em;
@@ -881,12 +885,13 @@
 		margin: 0;
 	}
 
-	&:not(.remaily--theme-button) .remaily-control--submit {
+	// The send button and a step's Next, one look
+	&:not(.remaily--theme-button) :is(.remaily-control--submit, .remaily-step__next) {
 		@include button-look;
 	}
 
 	// Where the theme's theme.json styles buttons, the send button has wp-element-button: the theme's look wins
-	@at-root :where(.remaily--default.remaily--theme-button) :where(.remaily-control--submit) {
+	@at-root :where(.remaily--default.remaily--theme-button) :where(.remaily-control--submit, .remaily-step__next) {
 		@include button-look;
 	}
 
@@ -902,14 +907,6 @@
 		&[hidden] {
 			display: none;
 		}
-	}
-
-	&:not(.remaily--theme-button) .remaily-step__next {
-		@include button-look;
-	}
-
-	@at-root :where(.remaily--default.remaily--theme-button) :where(.remaily-step__next) {
-		@include button-look;
 	}
 
 	.remaily-step__back {

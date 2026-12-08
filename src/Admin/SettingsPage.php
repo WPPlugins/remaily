@@ -614,9 +614,10 @@ class SettingsPage {
 			return null;
 		}
 
-		$has = array_filter( $this->secrets(), static fn( $path ) => 0 === strpos( $path, $section . '.' ) );
+		$has   = array_filter( $this->secrets(), static fn( $path ) => 0 === strpos( $path, $section . '.' ) );
+		$badge = $has ? call_user_func( $this->args['badge'] ) : null;
 
-		return $has ? array_pad( array_values( (array) call_user_func( $this->args['badge'] ) ), 5, '' ) : null;
+		return $badge ? array_pad( array_values( (array) $badge ), 5, '' ) : null;
 	}
 
 	/**

@@ -4,21 +4,43 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Contact forms in plain HTML: drag fields in, show questions only when they matter, keep every message, take payments. All free.
+Fast contact forms in plain HTML: loaded only where a form is, conditions, every message kept, payments. All free.
 
 == Description ==
 
 **Re:Maily** is a contact form plugin where a form is plain HTML. Drag fields in, set each one up in a sidebar, and see the form in your own theme before you save. Every message is mailed to you and kept in Entries, so nothing is lost when mail fails.
 
-**Why it's a game changer:** most free form plugins lose a message when mail fails, hide conditions and payments behind a Pro plan, and lock your form inside their own builder. Re:Maily does the opposite. Every message is saved, and you can send its mail again once mail works. It finds your SMTP plugin (WP Mail SMTP, FluentSMTP, Post SMTP and others) and sends from its address, so mail reaches the inbox. Conditions, steps, repeats, file uploads and Stripe or PayPal payments come free. And the form stays HTML that you and your theme can edit.
+**Why it's a game changer:** most free form plugins lose a message when mail fails, hide conditions and payments behind a Pro plan, and lock your form inside their own builder. Re:Maily does the opposite. Every message is saved, and you can send its mail again once mail works. It finds your SMTP plugin (WP Mail SMTP, FluentSMTP, Post SMTP and others) and sends from its address, so mail reaches the inbox. Conditions, steps, repeats, file uploads and Stripe or PayPal payments come free. The form stays HTML that you and your theme can edit. And it's fast: nothing loads on pages without a form, and a page with one gets a single small script.
 
 Everything is free. There is no Pro version, and nothing is locked.
 
 [Live demo](https://playground.wordpress.net/?blueprint-url=https%3A%2F%2Fraw.githubusercontent.com%2Fvlthemes%2Fremaily-playground%2Fmain%2Fblueprint.json) | [Documentation](https://vlthemes.me/docs/remaily/) | [Support](https://wordpress.org/support/plugin/remaily/)
+
+= ⚡ Fast, and Only Where It's Needed =
+
+Re:Maily loads nothing on pages without a form: no script, no styles, no extra database query.
+
+* **One small script** — about 8 KB gzipped, no jQuery, deferred so it never holds the page back.
+* **Styles inline** — the base styles go into the page itself, so there's no file to wait for; the form's look is one small file of 4 KB gzipped.
+* **The rest only when a form uses it** — steps, drafts and the signature pad are files of their own, fetched only by forms that have them; captcha and payment scripts load only for forms that ask for them.
+* **Add-ons, not bloat** — PDF, messengers, mailing lists and more payment providers live in add-ons, so the core stays small.
+* **Works without JavaScript** — the form still sends.
+
+= 🆚 Coming From Contact Form 7? =
+
+Your forms move over in one click, and the old shortcodes keep working. Here's what you get on top:
+
+* **Messages saved** — built in, with status, notes and export. In Contact Form 7 this takes another plugin.
+* **When mail fails** — the message is saved and sent again in one click. In Contact Form 7 it is lost.
+* **Conditions, steps and repeats** — built in. In Contact Form 7 each takes another plugin.
+* **Signature, rating and country fields** — built in. In Contact Form 7 they take other plugins.
+* **PayPal** — next to Stripe, which Contact Form 7 has too.
+* **A visual editor with preview** — over the same plain HTML.
+* **Scripts only where a form is** — Contact Form 7 loads its own on every page.
 
 = ✍️ An editor that stays out of the way =
 
@@ -30,7 +52,7 @@ Your markup, with a blue chip for each field. Drag fields in, click one to set i
 * **CSS and JavaScript tabs** — styles and code for one form only.
 * **Describe your form** — say what you need and the site's AI writes it.
 
-= 🧩 24 Field Types =
+= 🧩 23 Field Types =
 
 * **Text, Email, URL, Textarea** — with min and max length, placeholders and browser autofill.
 * **Phone** — formats itself as visitors type, for one country or a list they pick from.
@@ -56,6 +78,8 @@ Select some code, right-click and make it a group.
 * **Conditions** — show or hide a group by what visitors pick or type.
 * **Steps** — one group at a time, with Back, Next and "Step 2 of 3".
 * **Repeats** — visitors add rows for several guests or products.
+* **Open and close** — a form taken from a date, until a date, or until it has so many entries: places at an event, say.
+* **Only once** — an email or a phone number already sent is refused, so each person signs up or votes once.
 
 = ✉️ Mail =
 
@@ -94,12 +118,10 @@ Connect an AI service in Settings → Connectors and turn on what you want: form
 * **Popular themes** — Astra, Kadence, GeneratePress, Blocksy, Neve, Hello Elementor, Twenty Twenty-Five and Ipsum out of the box.
 * **Hooks** — for every step, and ready forms your theme can ship.
 
-= ⚡ Light and Private =
+= 🔒 Private =
 
-* **One small script** — only on pages with a form, no jQuery.
-* **Works without JavaScript** — the form still sends.
 * **Privacy** — shortened IPs, WordPress's export and erase tools, entries deleted on a schedule.
-* **Encrypted keys** — with WordPress's Secrets API.
+* **Ready for encrypted keys** — once your WordPress has its Secrets API, payment and captcha keys move there on their own.
 
 = 🚚 Move In and Out =
 
@@ -108,11 +130,12 @@ Connect an AI service in Settings → Connectors and turn on what you want: form
 
 = 🧰 Add-ons =
 
-For jobs only some sites have. Telegram, Slack, Discord and Analytics are free: pay what you want for them, or nothing.
+For jobs only some sites have. PDF, Telegram, Slack, Discord and Analytics are free: pay what you want for them, or nothing.
 
 * **Bookings** — free time slots into Google Calendar.
 * **Calculator and Coupons** — totals, prices and promo codes.
 * **Post Submissions** — each message becomes a post.
+* **PDF** — each entry as a PDF, to download or attach to the mail, signature included.
 * **Telegram, WhatsApp, Slack, Discord, Google Sheets, Analytics** — messages where you work.
 * **Mailchimp, MailerLite, Kit, Brevo** — the people who write to you join your list.
 * **More payments** — Square, Authorize.Net, Mercado Pago, YooKassa, Robokassa, Razorpay.
@@ -180,6 +203,25 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.4 =
+* New: Open and close in Advanced: a form opens on a date, closes on a date, or closes after so many entries, with a message of its own for each.
+* New: "Only once" for Text, Email, Tel, URL, Number and Hidden fields: a value an entry of the form already has is refused.
+* New: PDF add-on on the Add-ons page, free: each entry as a PDF to download or attach to the mail.
+* New: remaily_mail_attachments and remaily_attachment_tags, for an add-on's own files in a mail's Attachments.
+* Fix: Site Health's check of the uploads folder verifies SSL as WordPress does for its own requests.
+* Fix: a printed entry shows the entry alone, without other plugins' notices and banners.
+* Changed: one database query less on every page of the site, and a smaller default form style.
+* Changed: a form's script starts only as the form nears the screen, and is fetched after the page's own images and scripts.
+* Changed: statistics of a busy form (over 500 views a day) are sampled, so they take at most about 500 requests a day and stay close to exact.
+* Changed: "Only once" checks one index instead of reading every entry, as fast with 100,000 entries as with 10.
+* Changed: a form with an entry limit no longer counts its entries on every page view.
+* Changed: the form editor loads faster: the CSS and JavaScript tabs' editor comes only when one is opened.
+* Changed: with the Ipsum theme, the send button looks like its Button block and fields like its comment and search forms, also in its dark styles.
+* New: --remaily-button-font and --remaily-button-border CSS variables.
+* New: the forms list shows "Test mode" or "No mail" beside a form that sends nothing or no mail; the editor marks its Advanced tab and its Testing section.
+* Changed: the Entries list drops "Published", which every entry is: from the views above the list and from the Date column.
+* Fix: no "Keys not encrypted" warning asking to update to WordPress 7.2, which shipped without the Secrets API. Keys still move into it on their own once WordPress has it.
 
 = 1.0.3 =
 * New: Signature field, drawn with a mouse or a finger or typed, mailed as signature.png and shown on the entry.

@@ -696,7 +696,7 @@ export function init(root, { beforeSend, checks, derived, stepTransitions }) {
 
 	// Views and starts: on for most forms, so in this file rather than a request of its own
 	if (config.stats) {
-		track(form);
+		track(form, Number(config.stats) || 1);
 	}
 
 	const start = ([stepsPart, draftPart] = []) => {

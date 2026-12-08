@@ -45,7 +45,10 @@ $tokens: (
 	choice-gap: .5rem 1.5rem,
 	// An error, a count or a note under a field
 	help-size: .875em,
+	// The button's typeface: the form's own unless a theme's buttons have one
+	button-font: inherit,
 	button-font-size: 1em,
+	button-border: 0,
 	button-line-height: 1.2,
 	button-transform: none,
 	button-letter-spacing: normal,

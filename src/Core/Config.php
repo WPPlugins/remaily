@@ -53,6 +53,10 @@ class Config {
 				'skip_mail'        => false,
 				// Shown and accepted for logged-in users only
 				'subscribers_only' => false,
+				// Open and close (Forms\Limits): site-time dates as Y-m-d\TH:i, '' none; entries taken, 0 any number
+				'open_from'        => '',
+				'close_at'         => '',
+				'max_entries'      => 0,
 				// The captcha it runs (Spam\Captcha::of()): '' those Settings → Spam runs on every form, 'none', or one by its ID
 				'captcha'          => '',
 				// Addresses each message is posted to as JSON (Integrations\Webhooks)
@@ -268,6 +272,9 @@ class Config {
 			'demo'             => !empty( $settings['demo'] ),
 			'skip_mail'        => !empty( $settings['skip_mail'] ),
 			'subscribers_only' => !empty( $settings['subscribers_only'] ),
+			'open_from'        => self::sanitize_time( $settings['open_from'] ?? '' ),
+			'close_at'         => self::sanitize_time( $settings['close_at'] ?? '' ),
+			'max_entries'      => absint( $settings['max_entries'] ?? 0 ),
 			'captcha'          => sanitize_key( (string) ( $settings['captcha'] ?? '' ) ),
 			'webhooks'         => self::sanitize_urls( $settings['webhooks'] ),
 			// Printed in a <style> and a <script>: neither may close its tag
@@ -279,6 +286,19 @@ class Config {
 		$clean['addons'] = Addons::form_sanitize( (array) $config['addons'] );
 
 		return (array) apply_filters( 'remaily_config_sanitize', $clean, $config );
+	}
+
+	/**
+	 * A date and time as datetime-local writes it (Y-m-d\TH:i), '' when it isn't one
+	 *
+	 * @param mixed $time Value
+	 *
+	 * @return string
+	 */
+	private static function sanitize_time( $time ) {
+		$time = is_string( $time ) ? substr( trim( $time ), 0, 16 ) : '';
+
+		return preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $time ) ? $time : '';
 	}
 
 	/**

@@ -43,6 +43,16 @@ class Messages {
 			'subscribers_only' => [
 				'login_required' => [ 'label' => __( 'Visitor not logged in', 'remaily' ), 'default' => __( 'Please log in to use this form.', 'remaily' ) ],
 			],
+			'open_from'        => [
+				/* translators: keep {date}: when the form opens */
+				'form_not_open' => [ 'label' => __( 'Form not open yet', 'remaily' ), 'default' => __( 'This form opens on {date}.', 'remaily' ) ],
+			],
+			'close_at'         => [
+				'form_closed' => [ 'label' => __( 'Form closed', 'remaily' ), 'default' => __( 'This form is closed.', 'remaily' ) ],
+			],
+			'max_entries'      => [
+				'form_full' => [ 'label' => __( 'No places left', 'remaily' ), 'default' => __( 'Sorry, there are no places left.', 'remaily' ) ],
+			],
 			'keep_draft'       => [
 				'draft_restored' => [ 'label' => __( 'What the visitor typed is back', 'remaily' ), 'default' => __( 'We kept what you typed last time.', 'remaily' ) ],
 				'draft_clear'    => [ 'label' => __( 'Button to clear it', 'remaily' ), 'default' => __( 'Start over', 'remaily' ) ],
@@ -58,7 +68,21 @@ class Messages {
 	public static function setting_titles() {
 		return [
 			'subscribers_only' => __( 'Logged-in users only', 'remaily' ),
+			'open_from'        => __( 'Open and close', 'remaily' ),
+			'close_at'         => __( 'Open and close', 'remaily' ),
+			'max_entries'      => __( 'Open and close', 'remaily' ),
 			'keep_draft'       => __( 'Draft of the form', 'remaily' ),
+		];
+	}
+
+	/**
+	 * Messages of a form with an "Only once" field (Submission\Unique), listed while it has one
+	 *
+	 * @return array [ key => [ 'label', 'default' ] ]
+	 */
+	public static function of_unique() {
+		return [
+			'not_unique' => [ 'label' => __( 'Already sent', 'remaily' ), 'default' => __( 'This has already been sent. Each one is taken once.', 'remaily' ) ],
 		];
 	}
 
@@ -100,7 +124,7 @@ class Messages {
 				$messages += $setting_messages;
 			}
 
-			$messages += self::of_steps();
+			$messages += self::of_steps() + self::of_unique();
 		}
 
 		foreach ( FieldRegistry::all() as $id => $type ) {
@@ -132,6 +156,10 @@ class Messages {
 			if ( !empty( $form->config()['settings'][ $setting ] ) ) {
 				$keys = array_merge( $keys, array_keys( $setting_messages ) );
 			}
+		}
+
+		if ( array_filter( array_column( $form->fields(), 'unique' ) ) ) {
+			$keys = array_merge( $keys, array_keys( self::of_unique() ) );
 		}
 
 		if ( \VLT\Remaily\Front\Steps::of( $form ) ) {
@@ -239,9 +267,18 @@ class Messages {
 		$groups['steps'] = [ 'title' => __( 'Forms in steps', 'remaily' ) ];
 		$add( 'steps', self::of_steps() );
 
+		$groups['unique'] = [ 'title' => __( 'Fields taken only once', 'remaily' ) ];
+		$add( 'unique', self::of_unique() );
+
+		// Settings of one title (Open and close) share a section
+		$by_title = [];
+
 		foreach ( self::of_settings() as $setting => $messages ) {
-			$groups[ $setting ] = [ 'title' => $titles[ $setting ] ?? $setting ];
-			$add( $setting, $messages );
+			$title = $titles[ $setting ] ?? $setting;
+			$group = $by_title[ $title ] ?? ( $by_title[ $title ] = $setting );
+
+			$groups[ $group ] = [ 'title' => $title ];
+			$add( $group, $messages );
 		}
 
 		// A section of each, the messages' values one level (messages.success)

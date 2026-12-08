@@ -649,9 +649,9 @@ class Renderer {
 			'redirect' => $form->config()['settings']['redirect'],
 		];
 
-		// Views and starts counted by the page (Stats)
+		// Views and starts counted by the page (Stats): one visitor in this many
 		if ( Stats::counts( $form ) ) {
-			$config['stats'] = true;
+			$config['stats'] = Stats::rate( $form->id() );
 		}
 
 		// Where the draft is kept in the visitor's browser, and for how many days

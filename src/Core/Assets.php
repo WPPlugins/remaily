@@ -94,7 +94,14 @@ class Assets {
 
 		foreach ( self::$assets as $handle => $asset ) {
 			if ( $asset['script'] && !wp_script_is( $handle, 'registered' ) ) {
-				wp_register_script( $handle, $asset['script'], $asset['deps'], $asset['version'], [ 'in_footer' => true, 'strategy' => 'defer' ] );
+				$args = [ 'in_footer' => true, 'strategy' => 'defer' ];
+
+				// The form's script waits for the page's own images and scripts: it isn't needed until the form is reached
+				if ( 'remaily' === $handle || 0 === strpos( $handle, 'remaily-front-' ) ) {
+					$args['fetchpriority'] = 'low';
+				}
+
+				wp_register_script( $handle, $asset['script'], $asset['deps'], $asset['version'], $args );
 
 				if ( $asset['translations'] ) {
 					wp_set_script_translations( $handle, $asset['translations'] );

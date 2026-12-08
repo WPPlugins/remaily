@@ -1,12 +1,15 @@
 /**
  * Views and starts of the page's forms (Entries\Stats): a form is seen once it shows on screen, started at its first
- * input, each once per page. They wait here and go in one request for all the forms as the page is hidden or left
+ * input, each once per page. They wait here and go in one request for all the forms as the page is hidden or left.
+ * A busy form counts one visitor in its rate (the server's), and nothing is sent for the others
  */
 const data = window.remailyData || {};
 const SEEN = 1;
 const STARTED = 2;
 const counted = new Map();
 const queue = new Map();
+// Form ID => the rate its page was served with
+const rates = new Map();
 let listening = false;
 
 const flush = () => {
@@ -16,7 +19,10 @@ const flush = () => {
 
 	const body = new URLSearchParams();
 
-	queue.forEach((flags, id) => body.append(`f[${id}]`, String(flags)));
+	queue.forEach((flags, id) => {
+		body.append(`f[${id}]`, String(flags));
+		body.append(`r[${id}]`, String(rates.get(id) || 1));
+	});
 	queue.clear();
 	navigator.sendBeacon(`${data.restUrl}stats`, body);
 };
@@ -38,8 +44,15 @@ const mark = (id, flag) => {
 	}
 };
 
-export const track = (form) => {
+export const track = (form, rate = 1) => {
 	const id = Number(form.dataset.remaily);
+
+	// Not this visitor, this time
+	if (rate > 1 && Math.random() >= 1 / rate) {
+		return;
+	}
+
+	rates.set(id, rate);
 	const seen = () => mark(id, SEEN);
 
 	if ('IntersectionObserver' in window) {

@@ -29,6 +29,12 @@ class Upgrade {
 	private static function steps() {
 		return [
 			'1.0.1' => [ \VLT\Remaily\Entries\Stats::class, 'install' ],
+			// Add-ons' on and off and the busy forms' stats rates, autoloaded before they're first written: a missing
+			// option costs a query a page
+			'1.0.4' => static function () {
+				add_option( \VLT\Remaily\Addons\Addons::OPTION, [], '', true );
+				add_option( \VLT\Remaily\Entries\Stats::RATES, [], '', true );
+			},
 		];
 	}
 

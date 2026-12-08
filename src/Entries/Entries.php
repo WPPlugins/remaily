@@ -20,6 +20,9 @@ if ( !defined( 'ABSPATH' ) ) {
  * opened. Saved even when the mail fails, so no message is lost.
  */
 class Entries {
+	// A form's entries out of the trash, kept on the form
+	const COUNT = '_remaily_entry_count';
+
 	const POST_TYPE = 'remaily_entry';
 
 	const CRON = 'remaily_entries_cleanup';
@@ -58,6 +61,8 @@ class Entries {
 		] );
 
 		add_action( 'remaily_submitted', [ __CLASS__, 'save' ] );
+		add_action( 'transition_post_status', [ __CLASS__, 'recount' ], 10, 3 );
+		add_action( 'deleted_post', [ __CLASS__, 'recount_deleted' ], 10, 2 );
 		add_action( self::CRON, [ __CLASS__, 'cleanup' ] );
 		add_filter( 'wp_privacy_personal_data_exporters', [ __CLASS__, 'exporter' ] );
 		add_filter( 'wp_privacy_personal_data_erasers', [ __CLASS__, 'eraser' ] );
@@ -127,43 +132,7 @@ class Entries {
 			return;
 		}
 
-		$hidden = Conditions::hidden_fields( $form, $submission->hidden_groups() );
-		$data   = [];
-
-		foreach ( $form->fields() as $name => $field ) {
-			$type  = FieldRegistry::get( $field['type'] );
-			$group = Repeater::of( $form, $name );
-
-			if ( !$type || !$type->submits() || in_array( $name, $hidden, true ) ) {
-				continue;
-			}
-
-			// A repeated group's fields are kept together as its rows, where its first field was
-			if ( $group ) {
-				if ( !isset( $data[ $group ] ) ) {
-					$rows           = $submission->rows( $group );
-					$data[ $group ] = [
-						'type'  => 'repeater',
-						'value' => Repeater::table( $rows, false ),
-						'rows'  => $rows,
-					];
-				}
-
-				continue;
-			}
-
-			$data[ $name ] = [
-				'type'  => $field['type'],
-				'value' => $submission->text( $name ),
-			];
-
-			// A signature drawn: its image, shown on the entry
-			if ( 'signature' === $field['type'] && \VLT\Remaily\Fields\Signature::png( $submission->posted( $name ) ) ) {
-				$data[ $name ]['image'] = (string) $submission->posted( $name );
-			}
-		}
-
-		$data = (array) apply_filters( 'remaily_entry_data', $data, $submission );
+		$data = self::collect( $submission );
 		$text = implode( "\n", array_map( static fn( $name, $item ) => $name . ': ' . $item['value'], array_keys( $data ), $data ) );
 
 		$id = wp_insert_post( wp_slash( [
@@ -201,6 +170,65 @@ class Entries {
 	}
 
 	/**
+	 * A submission's values as an entry keeps them, by field (the PDF of a mail reads them too)
+	 *
+	 * @param Submission $submission Submission
+	 *
+	 * @return array [ name => [ 'type', 'value', 'rows'?, 'image'? ] ]
+	 */
+	public static function collect( Submission $submission ) {
+		static $done = [];
+
+		// Worked out once a submission: its mail's PDF and its entry read the same
+		$key = spl_object_id( $submission );
+
+		if ( isset( $done[ $key ] ) ) {
+			return $done[ $key ];
+		}
+
+		$form   = $submission->form();
+		$hidden = Conditions::hidden_fields( $form, $submission->hidden_groups() );
+		$data   = [];
+
+		foreach ( $form->fields() as $name => $field ) {
+			$type  = FieldRegistry::get( $field['type'] );
+			$group = Repeater::of( $form, $name );
+
+			if ( !$type || !$type->submits() || in_array( $name, $hidden, true ) ) {
+				continue;
+			}
+
+			// A repeated group's fields are kept together as its rows, where its first field was
+			if ( $group ) {
+				if ( !isset( $data[ $group ] ) ) {
+					$rows           = $submission->rows( $group );
+					$data[ $group ] = [
+						'type'  => 'repeater',
+						'value' => Repeater::table( $rows, false ),
+						'rows'  => $rows,
+					];
+				}
+
+				continue;
+			}
+
+			$data[ $name ] = [
+				'type'  => $field['type'],
+				'value' => $submission->text( $name ),
+			];
+
+			// A signature drawn: its image, shown on the entry
+			if ( 'signature' === $field['type'] && \VLT\Remaily\Fields\Signature::png( $submission->posted( $name ) ) ) {
+				$data[ $name ]['image'] = (string) $submission->posted( $name );
+			}
+		}
+
+		$done[ $key ] = (array) apply_filters( 'remaily_entry_data', $data, $submission );
+
+		return $done[ $key ];
+	}
+
+	/**
 	 * The entry saved on this request (0 = none)
 	 *
 	 * @return int
@@ -235,6 +263,61 @@ class Entries {
 			'url'    => (string) ( self::meta( $id )['url'] ?? '' ),
 			'values' => array_map( static fn( $item ) => (string) ( $item['value'] ?? '' ), self::data( $id ) ),
 		], $ids );
+	}
+
+	/**
+	 * How many entries a form has, out of the trash: kept on the form (its meta is read with it), counted again only
+	 * after an entry comes or goes
+	 *
+	 * @param int $form_id Form ID
+	 *
+	 * @return int
+	 */
+	public static function count( $form_id ) {
+		$kept = get_post_meta( absint( $form_id ), self::COUNT, true );
+
+		if ( '' !== $kept ) {
+			return (int) $kept;
+		}
+
+		$query = new \WP_Query( [
+			'post_type'              => self::POST_TYPE,
+			'post_status'            => 'publish',
+			'post_parent'            => absint( $form_id ),
+			'posts_per_page'         => 1,
+			'fields'                 => 'ids',
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		] );
+
+		update_post_meta( absint( $form_id ), self::COUNT, (int) $query->found_posts );
+
+		return (int) $query->found_posts;
+	}
+
+	/**
+	 * An entry saved, trashed or back from the trash: its form counts again
+	 *
+	 * @param string   $new  New status
+	 * @param string   $old  Old status
+	 * @param \WP_Post $post Post
+	 */
+	public static function recount( $new, $old, $post ) {
+		if ( self::POST_TYPE === $post->post_type && $new !== $old && in_array( 'publish', [ $new, $old ], true ) ) {
+			delete_post_meta( (int) $post->post_parent, self::COUNT );
+		}
+	}
+
+	/**
+	 * An entry deleted for good
+	 *
+	 * @param int      $id   Post ID
+	 * @param \WP_Post $post Post
+	 */
+	public static function recount_deleted( $id, $post ) {
+		if ( $post instanceof \WP_Post && self::POST_TYPE === $post->post_type && 'publish' === $post->post_status ) {
+			delete_post_meta( (int) $post->post_parent, self::COUNT );
+		}
 	}
 
 	/**

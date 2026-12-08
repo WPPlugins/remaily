@@ -27,7 +27,7 @@ const MailPanel = ({ title, intro, mail, onChange, focus, files }) => {
 					label={__( 'Attach the files sent with', 'remaily' )}
 					help={__( 'The files visitors upload, and signatures as images, go with this mail.', 'remaily' )}
 					value={mail.attachments}
-					options={Object.fromEntries(files.map((name) => [`[${name}]`, name]))}
+					options={Object.fromEntries(files.map((name) => [`[${name}]`, data.attachTags?.[name] || name]))}
 					placeholder={__( 'Pick a file field', 'remaily' )}
 					onChange={(v) => set('attachments', v)}
 				/>
@@ -42,7 +42,8 @@ const MailPanel = ({ title, intro, mail, onChange, focus, files }) => {
 const MailTab = ({ config, template, update }) => {
 	const focus = useRef(null);
 	const fields = placed(template).fields.filter((n) => typeOf(config.fields[n]?.type)?.submits);
-	const files = fields.filter((n) => ['file', 'signature'].includes(config.fields[n]?.type));
+	// What a mail can attach: file and signature fields, and an add-on's own files (the entry as a PDF)
+	const files = [...fields.filter((n) => ['file', 'signature'].includes(config.fields[n]?.type)), ...Object.keys(data.attachTags || {})];
 	const insert = (tag) => {
 		const target = focus.current;
 

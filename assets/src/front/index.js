@@ -48,8 +48,36 @@ const initAll = (scope = document) => {
 
 window.remaily = { init: initAll, beforeSend, checks, check, values: derived, stepTransitions };
 
+// On its own, a form starts as it nears the screen or takes focus: forms down the page cost nothing until then. A
+// form sends without its script too, so none is lost while it waits. window.remaily.init() starts one at once
+const startNear = () => {
+	const roots = [...document.querySelectorAll('.remaily')];
+
+	if (!('IntersectionObserver' in window)) {
+		roots.forEach((root) => init(root, hooks));
+
+		return;
+	}
+
+	const start = (root) => {
+		observer.unobserve(root);
+		root.removeEventListener('focusin', onFocus);
+		init(root, hooks);
+	};
+	const onFocus = (e) => start(e.currentTarget);
+	const observer = new IntersectionObserver(
+		(entries) => entries.forEach((entry) => entry.isIntersecting && start(entry.target)),
+		{ rootMargin: '300px 0px' }
+	);
+
+	roots.forEach((root) => {
+		observer.observe(root);
+		root.addEventListener('focusin', onFocus);
+	});
+};
+
 if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', () => initAll());
+	document.addEventListener('DOMContentLoaded', startNear);
 } else {
-	initAll();
+	startNear();
 }

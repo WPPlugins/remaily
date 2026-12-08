@@ -91,6 +91,17 @@ class AddonsPage {
 				'icon'        => Icons::icon( 'post-submissions' ),
 				'color'       => '#f3eaff',
 			],
+			'pdf' => [
+				'name'        => 'PDF',
+				'description' => __( 'Each entry as a PDF: download it from the entry, or send it with the mail, signature included. For agreements, orders and applications to keep or print.', 'remaily' ),
+				'premium'     => true,
+				'pay_what_you_want' => true,
+				'category'    => __( 'Content', 'remaily' ),
+				'tags'        => [ __( 'Entries', 'remaily' ), __( 'Signature', 'remaily' ), __( 'Print', 'remaily' ) ],
+				'url'         => 'https://vlthemes.gumroad.com/l/remaily-pdf-addon',
+				'icon'        => Icons::icon( 'pdf' ),
+				'color'       => '#ffefe6',
+			],
 			'google-sheets' => [
 				'name'        => 'Google Sheets',
 				'description' => __( 'Every message lands in your Google Sheets spreadsheet as a row, a column per field. Send the entries you already have with one click.', 'remaily' ),

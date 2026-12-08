@@ -606,6 +606,13 @@ $list-colors: (
 
 /* Print: the entry alone, without the admin around it or its buttons */
 @media print {
+	// Only the entry's card: whatever else plugins put on the page (notices, banners, chat buttons) stays off paper
+	body > :not(#wpwrap),
+	#wpwrap > :not(#wpcontent),
+	#wpcontent > :not(#wpbody),
+	#wpbody > :not(#wpbody-content),
+	#wpbody-content > :not(.remaily-entry),
+	.remaily-entry > :not(.remaily-entry__card),
 	#adminmenumain,
 	#wpadminbar,
 	#wpfooter,
@@ -617,6 +624,11 @@ $list-colors: (
 	.remaily-notes__delete,
 	.remaily-entry__ai-buttons,
 	.remaily-star:not(.is-on) {
+		display: none !important;
+	}
+
+	// No notes: no Notes heading on paper
+	.remaily-entry__subtitle:has(+ .remaily-notes .remaily-notes__list:not(:has(li))) {
 		display: none !important;
 	}
 

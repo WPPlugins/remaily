@@ -16,7 +16,7 @@ import data from '../state.js';
  * @param {Array}    props.tabs      [ [ id, label ], … ]
  * @param {string}   props.tab       The open tab
  * @param {Function} props.onTab     Open a tab
- * @param {Object}   props.warn      [ tab id => true ] for tabs with something to check
+ * @param {Object}   props.warn      [ tab id => true, or what to check ] for tabs with something to check
  * @param {Object}   props.changed   [ tab id => true ] for tabs with unsaved changes
  * @param {Function} props.onCopy    Copy the shortcode: a promise
  * @param {Function} props.onPreview Open the Preview
@@ -88,7 +88,7 @@ const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, 
 				{tabs.map(([id, label]) => (
 					<button key={id} type="button" role="tab" aria-selected={tab === id} className={`remaily-tab${tab === id ? ' is-active' : ''}`} onClick={() => onTab(id)}>
 						{warn[id] && (
-							<span className="remaily-tab__problem" title={__( 'Something here needs checking', 'remaily' )}>
+							<span className="remaily-tab__problem" title={'string' === typeof warn[id] ? warn[id] : __( 'Something here needs checking', 'remaily' )}>
 								<Icon name="warning" />
 							</span>
 						)}

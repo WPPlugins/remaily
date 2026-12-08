@@ -48,7 +48,7 @@ class StyleManager {
 			$styles = [
 				'fields' => !empty( $elements['textInput'] ),
 				'select' => !empty( $elements['select'] ),
-				'button' => !empty( $elements['button'] ),
+				'button' => !empty( $elements['button'] ) && !ThemePresets::own_button(),
 			];
 
 			/**

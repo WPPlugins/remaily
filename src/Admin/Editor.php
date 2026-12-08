@@ -137,9 +137,16 @@ class Editor {
 			'messages'     => (object) self::messages(),
 			'general'      => array_keys( Messages::general() ),
 			'settingMessages' => array_map( 'array_keys', Messages::of_settings() ),
+			'uniqueMessages'  => array_keys( Messages::of_unique() ),
 			'settingTitles'   => Messages::setting_titles(),
 			'stepMessages'    => array_keys( Messages::of_steps() ),
 			'specialTags'  => MailTags::specials(),
+			/**
+			 * Tags of an add-on's own files a mail can attach, offered beside the form's file fields: [ tag => label ]
+			 *
+			 * @param array $tags Such as [ '_entry_pdf' => 'Entry as PDF' ]
+			 */
+			'attachTags'   => (object) apply_filters( 'remaily_attachment_tags', [] ),
 			'listUrl'      => Admin::url(),
 			'settingsUrl'  => Settings::url(),
 			// Add-ons that run: [ slug => { name, readonly } ]; a read-only one's tab shows its note and can't be changed

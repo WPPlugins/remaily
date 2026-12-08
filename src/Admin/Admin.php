@@ -71,6 +71,7 @@ class Admin {
 		add_filter( 'vlt_toolkit_duplicate_post_types', [ __CLASS__, 'no_toolkit_duplicate' ] );
 		add_filter( 'manage_' . PostType::NAME . '_posts_columns', [ __CLASS__, 'columns' ] );
 		add_action( 'manage_' . PostType::NAME . '_posts_custom_column', [ __CLASS__, 'column' ], 10, 2 );
+		add_filter( 'display_post_states', [ __CLASS__, 'post_states' ], 10, 2 );
 		add_filter( 'plugin_action_links_' . plugin_basename( REMAILY_FILE ), [ __CLASS__, 'action_links' ] );
 		add_filter( 'admin_footer_text', [ __CLASS__, 'footer_text' ], 20 );
 		add_action( 'admin_notices', [ __CLASS__, 'constants_notice' ] );
@@ -354,6 +355,32 @@ class Admin {
 		} elseif ( 'remaily_description' === $column ) {
 			echo wp_kses_post( ListTable::note( esc_html( get_post_field( 'post_excerpt', $post_id ) ) ) );
 		}
+	}
+
+	/**
+	 * "Test mode" or "No mail" beside a form's title in the list, as the editor names them: what the form won't do
+	 *
+	 * @param array    $states States
+	 * @param \WP_Post $post   Post
+	 *
+	 * @return array
+	 */
+	public static function post_states( $states, $post ) {
+		if ( PostType::NAME !== $post->post_type ) {
+			return $states;
+		}
+
+		$form     = Form::get( (int) $post->ID );
+		$settings = $form ? $form->config()['settings'] : [];
+
+		// Test mode sends nothing, so "No mail" would say less
+		if ( !empty( $settings['demo'] ) || ( defined( 'REMAILY_TEST_MODE' ) && REMAILY_TEST_MODE ) ) {
+			$states['remaily_test'] = esc_html__( 'Test mode', 'remaily' );
+		} elseif ( !empty( $settings['skip_mail'] ) || ( defined( 'REMAILY_DISABLE_MAIL' ) && REMAILY_DISABLE_MAIL ) ) {
+			$states['remaily_no_mail'] = esc_html__( 'No mail', 'remaily' );
+		}
+
+		return $states;
 	}
 
 	/**

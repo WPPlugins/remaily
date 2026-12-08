@@ -81,9 +81,9 @@ function remaily_logo( $name ) {
 }
 
 /**
- * Keep a credential of one's own (an add-on's token) encrypted by WordPress's Secrets API (7.2+), and store what this
- * returns in place of it: its mark, or the value itself where the Secrets API can't keep it (before 7.2, no
- * WP_SECRETS_KEY). Read it back with remaily_open_secret().
+ * Keep a credential of one's own (an add-on's token) encrypted by WordPress's Secrets API, and store what this
+ * returns in place of it: its mark, or the value itself where the Secrets API can't keep it (a WordPress without it,
+ * no WP_SECRETS_KEY). Read it back with remaily_open_secret().
  *
  *     update_option( 'my_addon', [ 'token' => remaily_keep_secret( 'my-addon-token', $token ) ] );
  *     $token = remaily_open_secret( get_option( 'my_addon' )['token'] );

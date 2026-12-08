@@ -18,7 +18,10 @@ if ( !defined( 'ABSPATH' ) ) {
  *
  * The page counts views and starts itself (a cached page too) and posts them for all its forms at once as it is left:
  *
- *     POST remaily/v1/stats  f[12]=3  (1: seen, 2: started; summed)
+ *     POST remaily/v1/stats  f[12]=3&r[12]=4  (1: seen, 2: started; summed; r: the page's sampling rate)
+ *
+ * A busy form is sampled: past DAILY views a day, a page counts one visitor in N (a power of 2, from the last week's
+ * views, kept by the daily cleanup) as N, so the counts stay right with at most about DAILY requests a day.
  *
  * Sends are counted here, as a submission ends. People who edit forms aren't counted, nor requests from other sites
  * or from crawlers: both are told by the headers, before any query.
@@ -35,6 +38,12 @@ class Stats {
 
 	// Days kept
 	const KEEP = 400;
+
+	// Views a day a form is counted in full; past them it is sampled
+	const DAILY = 500;
+
+	// The busy forms' sampling rates, [ form ID => N ]: autoloaded, so reading it costs no query
+	const RATES = 'remaily_stats_rates';
 
 	/**
 	 * Init
@@ -144,13 +153,69 @@ class Stats {
 
 		$rows = [];
 
+		$rates = (array) $request->get_param( 'r' );
+
 		foreach ( $ids as $id ) {
-			$rows[ $id ] =[ $flags[ $id ] & self::SEEN ? 1 : 0, $flags[ $id ] & self::STARTED ? 1 : 0, 0 ];
+			$weight      = self::weight( (int) ( $rates[ $id ] ?? 1 ), self::rate( $id ) );
+			$rows[ $id ] = [ $flags[ $id ] & self::SEEN ? $weight : 0, $flags[ $id ] & self::STARTED ? $weight : 0, 0 ];
 		}
 
 		self::add( $rows );
 
 		return $done;
+	}
+
+	/**
+	 * A form's sampling rate: one visitor in N is counted, as N
+	 *
+	 * @param int $id Form ID
+	 *
+	 * @return int
+	 */
+	public static function rate( $id ) {
+		$rates = get_option( self::RATES, [] );
+
+		return max( 1, (int) ( is_array( $rates ) ? ( $rates[ $id ] ?? 1 ) : 1 ) );
+	}
+
+	/**
+	 * What one sampled visitor counts as: the rate the page was served with, near today's. A cached page may carry an
+	 * older rate, so it's taken within four times of today's; a power of 2, as rates are, never more
+	 *
+	 * @param int $page  The page's rate
+	 * @param int $today Today's rate
+	 *
+	 * @return int
+	 */
+	private static function weight( $page, $today ) {
+		$page = max( 1, min( $page, $today * 4 ) );
+		$page = max( $page, (int) ceil( $today / 4 ) );
+
+		return 2 ** (int) floor( log( $page, 2 ) );
+	}
+
+	/**
+	 * The busy forms' rates from the last week's views, kept only when they change
+	 */
+	public static function update_rates() {
+		global $wpdb;
+
+		$today = wp_date( 'Y-m-d' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, once a day
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT form_id, SUM(views) AS views FROM %i WHERE day >= %s AND day < %s GROUP BY form_id', self::table(), wp_date( 'Y-m-d', time() - 7 * DAY_IN_SECONDS ), $today ) );
+		$rates = [];
+
+		foreach ( (array) $rows as $row ) {
+			$daily = (int) $row->views / 7;
+
+			if ( $daily > self::DAILY ) {
+				$rates[ (int) $row->form_id ] = 2 ** (int) ceil( log( $daily / self::DAILY, 2 ) );
+			}
+		}
+
+		if ( get_option( self::RATES, [] ) !== $rates ) {
+			update_option( self::RATES, $rates, true );
+		}
 	}
 
 	/**
@@ -275,13 +340,15 @@ class Stats {
 	}
 
 	/**
-	 * Days past what's kept go, with the daily cleanup of entries
+	 * Days past what's kept go, with the daily cleanup of entries; the busy forms' rates are worked out again
 	 */
 	public static function cleanup() {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', self::table(), wp_date( 'Y-m-d', time() - self::KEEP * DAY_IN_SECONDS ) ) );
+
+		self::update_rates();
 	}
 
 	/**

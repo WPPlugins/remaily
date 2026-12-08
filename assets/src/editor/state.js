@@ -205,6 +205,20 @@ export const prune = (config, template) => {
  * @param {string} template Template
  * @return {Array<{mail: string, text: string}>} Problems
  */
+/**
+ * Test mode or "Don't send mail", in the form or in wp-config.php: what it means, false when neither is on
+ *
+ * @param {Object} settings The form's settings
+ * @return {string|false} The warning
+ */
+export const modeWarning = (settings = {}) => {
+	if (data.testMode || settings.demo) {
+		return __( 'Test mode is on: fields are checked, nothing is sent or saved.', 'remaily' );
+	}
+
+	return data.mailOff || settings.skip_mail ? __( 'Mail is off: entries are saved, no mail goes out.', 'remaily' ) : false;
+};
+
 export const mailProblems = (config, template) => {
 	const { fields, groups } = placed(template);
 	// A repeated group's name is a tag too: its rows as a table
@@ -237,7 +251,8 @@ export const mailProblems = (config, template) => {
 			for (const [, close, group, raw, name] of String(mail[part] || '').matchAll(/\[(\/?)(group:)?(_raw_)?([a-zA-Z_][\w-]*)\]/g)) {
 				const tag = `[${close}${group || ''}${raw || ''}${name}]`;
 
-				if (group ? !groups.includes(name) : !known.has(name)) {
+				// An add-on's file (the entry's PDF), for Attachments only
+				if (group ? !groups.includes(name) : !known.has(name) && !(part === 'attachments' && data.attachTags?.[name])) {
 					problems.push({
 						mail: which,
 						text: group

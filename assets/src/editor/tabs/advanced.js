@@ -4,7 +4,8 @@
 import { createInterpolateElement, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button, Select, Text, Textarea, Toggle } from '../controls.js';
-import data from '../state.js';
+import data, { modeWarning } from '../state.js';
+import { Icon } from '../icons.js';
 import CaptchaPick from '../parts/captcha-pick.js';
 
 /**
@@ -69,6 +70,45 @@ const FormCode = ({ code, onCopy, onPaste }) => {
 const AdvancedTab = ({ config, update, formCode, onCopy, onPaste }) => {
 	const settings = config.settings;
 	const set = (key, value) => update('settings', { ...settings, [key]: value });
+	const warning = modeWarning(settings);
+	const testing = (
+		<section className="remaily-panel">
+			<h2 className="remaily-panel__title has-icon">
+				{warning && (
+					<span className="remaily-tab__problem">
+						<Icon name="warning" />
+					</span>
+				)}
+				{__( 'Testing', 'remaily' )}
+			</h2>
+			{warning && <p className="remaily-panel__warning">{warning}</p>}
+			<Toggle
+				label={__( 'Test mode', 'remaily' )}
+				help={
+					data.testMode
+						? __( 'On for every form: REMAILY_TEST_MODE is set in wp-config.php. Remove it there to turn it off.', 'remaily' )
+						: __( 'Fields are checked as usual, then nothing is sent or saved and visitors see the "sent" message. Turn it off before the site goes live.', 'remaily' )
+				}
+				checked={data.testMode || settings.demo}
+				disabled={data.testMode}
+				onChange={(v) => set('demo', v)}
+			/>
+			<Toggle
+				label={__( "Don't send mail", 'remaily' )}
+				help={
+					data.mailOff
+						? __( 'On for every form: REMAILY_DISABLE_MAIL is set in wp-config.php. Entries are still saved. Remove it there to send mail again.', 'remaily' )
+						: __( 'No mail goes out, but entries are still saved.', 'remaily' )
+				}
+				checked={data.mailOff || settings.skip_mail}
+				disabled={data.mailOff}
+				onChange={(v) => set('skip_mail', v)}
+			/>
+			<p className="remaily-panel__intro">
+				{__( "To test every form at once, on a staging site for example, add define( 'REMAILY_TEST_MODE', true ); or define( 'REMAILY_DISABLE_MAIL', true ); to wp-config.php.", 'remaily' )}
+			</p>
+		</section>
+	);
 
 	return (
 		<>
@@ -127,6 +167,40 @@ const AdvancedTab = ({ config, update, formCode, onCopy, onPaste }) => {
 			</section>
 
 			<section className="remaily-panel">
+				<h2 className="remaily-panel__title">{__( 'Open and close', 'remaily' )}</h2>
+				<p className="remaily-panel__intro">{__( 'Outside these dates, or once it is full, visitors see a message instead of the form. Change it in the Messages tab.', 'remaily' )}</p>
+				<Text
+					label={__( 'Opens on', 'remaily' )}
+					help={__( 'In the site\'s time zone. Empty: open now.', 'remaily' )}
+					type="datetime-local"
+					value={settings.open_from || ''}
+					onChange={(v) => set('open_from', v)}
+				/>
+				<Text
+					label={__( 'Closes on', 'remaily' )}
+					help={__( 'Empty: never closes.', 'remaily' )}
+					type="datetime-local"
+					min={settings.open_from || undefined}
+					value={settings.close_at || ''}
+					onChange={(v) => set('close_at', v)}
+				/>
+				<Text
+					label={__( 'Entry limit', 'remaily' )}
+					help={
+						settings.store_entries
+							? __( 'The form closes after this many entries, for places at an event, say. An entry moved to the trash frees its place. Empty: no limit.', 'remaily' )
+							: __( 'Counts the saved entries: turn on Save entries to use it.', 'remaily' )
+					}
+					type="number"
+					min="0"
+					step="1"
+					disabled={!settings.store_entries}
+					value={settings.max_entries || ''}
+					onChange={(v) => set('max_entries', Math.max(0, parseInt(v, 10) || 0))}
+				/>
+			</section>
+
+			<section className="remaily-panel">
 				<h2 className="remaily-panel__title">{__( 'Spam', 'remaily' )}</h2>
 				{Object.keys(data.captchas || {}).length > 0 ? (
 					<CaptchaPick captchas={data.captchas} value={settings.captcha || ''} onChange={(v) => set('captcha', v)} />
@@ -157,34 +231,7 @@ const AdvancedTab = ({ config, update, formCode, onCopy, onPaste }) => {
 				/>
 			</section>
 
-			<section className="remaily-panel">
-				<h2 className="remaily-panel__title">{__( 'Testing', 'remaily' )}</h2>
-				<Toggle
-					label={__( 'Test mode', 'remaily' )}
-					help={
-						data.testMode
-							? __( 'On for every form: REMAILY_TEST_MODE is set in wp-config.php. Remove it there to turn it off.', 'remaily' )
-							: __( 'Fields are checked as usual, then nothing is sent or saved and visitors see the "sent" message. Turn it off before the site goes live.', 'remaily' )
-					}
-					checked={data.testMode || settings.demo}
-					disabled={data.testMode}
-					onChange={(v) => set('demo', v)}
-				/>
-				<Toggle
-					label={__( "Don't send mail", 'remaily' )}
-					help={
-						data.mailOff
-							? __( 'On for every form: REMAILY_DISABLE_MAIL is set in wp-config.php. Entries are still saved. Remove it there to send mail again.', 'remaily' )
-							: __( 'No mail goes out, but entries are still saved.', 'remaily' )
-					}
-					checked={data.mailOff || settings.skip_mail}
-					disabled={data.mailOff}
-					onChange={(v) => set('skip_mail', v)}
-				/>
-				<p className="remaily-panel__intro">
-					{__( "To test every form at once, on a staging site for example, add define( 'REMAILY_TEST_MODE', true ); or define( 'REMAILY_DISABLE_MAIL', true ); to wp-config.php.", 'remaily' )}
-				</p>
-			</section>
+			{testing}
 
 			<FormCode code={formCode} onCopy={onCopy} onPaste={onPaste} />
 		</>

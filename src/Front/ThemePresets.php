@@ -18,10 +18,14 @@ if ( !defined( 'ABSPATH' ) ) {
  *     add_filter( 'remaily_theme_presets', '__return_empty_array' );
  */
 class ThemePresets {
+	// A preset's key, not a token: a theme whose theme.json button isn't how its buttons look (Ipsum's are its Button block)
+	const OWN_BUTTON = 'own-button';
+
 	/**
 	 * The presets: [ template => [ token => CSS value ] ], the tokens of templates/_variables.scss (accent, on-accent,
 	 * border, field-bg, field-border-width, field-radius, control-padding, button-padding, button-weight, button-radius,
 	 * label-weight, gap…); where the theme has no custom property for one, its own default, measured
+	 * 'own-button' => true draws the buttons from these tokens even where the theme.json styles its buttons
 	 *
 	 * @return array
 	 */
@@ -129,16 +133,51 @@ class ThemePresets {
 				'alert-radius'  => '0',
 				'radius'        => '0',
 			],
-			// WordPress's Ipsum: as Twenty Twenty-Five, buttons the text color on the page's, square, fields left as the browser's
+			// WordPress's Ipsum: buttons as its Button block, fields as its comment and search forms, also in its dark styles
 			'ipsum'            => [
-				'accent'        => 'var(--wp--preset--color--contrast)',
-				'on-accent'     => 'var(--wp--preset--color--base)',
-				'field-radius'  => '0',
-				'button-radius' => '0',
-				'alert-radius'  => '0',
-				'radius'        => '0',
+				'accent'             => 'var(--wp--preset--color--contrast)',
+				'on-accent'          => 'var(--wp--preset--color--base)',
+				'accent-hover'       => 'var(--wp--preset--color--accent-3)',
+				'own-button'         => true,
+				'button-font'        => 'var(--wp--preset--font-family--manrope)',
+				'button-font-size'   => 'var(--wp--preset--font-size--small)',
+				'button-weight'      => '600',
+				'button-line-height' => '1.6',
+				'button-padding'     => 'var(--wp--preset--spacing--30) var(--wp--preset--spacing--40)',
+				'button-border'      => '1px solid var(--wp--preset--color--contrast)',
+				'button-radius'      => '10px',
+				'border'             => 'var(--wp--preset--color--contrast)',
+				'border-hover'       => 'var(--wp--preset--color--accent-3)',
+				'field-bg'           => 'var(--wp--preset--color--base)',
+				'field-bg-solid'     => 'var(--wp--preset--color--base)',
+				'field-radius'       => '5px',
+				'label-weight'       => '600',
+				'alert-radius'       => '0',
+				'radius'             => '0',
 			],
 		] );
+	}
+
+	/**
+	 * The active theme's preset, null without one
+	 *
+	 * @return array|null
+	 */
+	public static function active() {
+		// A theme's own folder name may carry a suffix (ipsum-trunk, a development copy): its name without it then
+		$presets = self::all();
+		$preset  = $presets[ get_template() ] ?? $presets[ (string) preg_replace( '/-(trunk|master|main|dev)$/', '', get_template() ) ] ?? null;
+
+		return is_array( $preset ) ? $preset : null;
+	}
+
+	/**
+	 * Whether the preset draws the buttons itself, over the theme.json button
+	 *
+	 * @return bool
+	 */
+	public static function own_button() {
+		return !empty( self::active()[ self::OWN_BUTTON ] );
 	}
 
 	/**
@@ -147,13 +186,13 @@ class ThemePresets {
 	 * @return string
 	 */
 	public static function css() {
-		// A theme's own folder name may carry a suffix (ipsum-trunk, a development copy): its name without it then
-		$presets = self::all();
-		$preset  = $presets[ get_template() ] ?? $presets[ (string) preg_replace( '/-(trunk|master|main|dev)$/', '', get_template() ) ] ?? null;
+		$preset = self::active();
 
-		if ( !is_array( $preset ) ) {
+		if ( null === $preset ) {
 			return '';
 		}
+
+		unset( $preset[ self::OWN_BUTTON ] );
 
 		$rules = '';
 

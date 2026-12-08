@@ -14,7 +14,7 @@ if ( !defined( 'ABSPATH' ) ) {
  * Plugin bootstrap
  */
 class Plugin {
-	const VERSION = '1.0.3';
+	const VERSION = '1.0.4';
 
 	/**
 	 * Start the plugin

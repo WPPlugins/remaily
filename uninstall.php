@@ -37,6 +37,8 @@ $remaily_uninstall = static function () {
 
 	delete_option( 'remaily_settings' );
 	delete_option( 'remaily_secrets_checked' );
+	delete_option( 'remaily_stats_rates' );
+	delete_option( 'remaily_addons' );
 	delete_option( 'remaily_version' );
 	delete_option( 'remaily_captcha_status' );
 	delete_option( 'remaily_paypal_merchant' );

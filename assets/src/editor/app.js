@@ -2,16 +2,16 @@
  * The form editor: the document and saving, the tabs (Form, Mail, Messages, Advanced, add-ons') and what joins
  * them. Its parts are in parts/ (header, field buttons, right-click menu, Save, form code) and the files beside it
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import CodeEditor from './code-editor.js';
-import { SourceEditor, SourceHelp } from './source-editor.js';
+import SourceHelp from './source-help.js';
 import { MIME_NEW, chipElement, dragChip } from './cm.js';
 import { Icon } from './icons.js';
 import { EmptySidebar, FieldSidebar, GroupSidebar } from './sidebar.js';
-import data, { changeType, freeName, mailProblems, misplaced, nameFree, placed, places, prune, rename, typeOf, types } from './state.js';
+import data, { changeType, freeName, mailProblems, misplaced, modeWarning, nameFree, placed, places, prune, rename, typeOf, types } from './state.js';
 import MailTab from './tabs/mail.js';
 import MessagesTab from './tabs/messages.js';
 import AdvancedTab from './tabs/advanced.js';
@@ -75,6 +75,10 @@ const store = (key, value) => {
 		window.localStorage.setItem(`remaily-editor-${key}`, JSON.stringify(value));
 	} catch {}
 };
+
+
+// The CSS and JavaScript editor, fetched as one of those tabs first opens
+const SourceEditor = lazy(() => import('./source-editor.js').then((m) => ({ default: m.SourceEditor })));
 
 const App = () => {
 	const initial = data.form;
@@ -535,7 +539,7 @@ const App = () => {
 				tabs={[...Object.entries(TABS), ...extraTabs.map((t) => [t.id, t.label])]}
 				tab={tab}
 				onTab={setTab}
-				warn={{ mail: problems.length > 0, form: inTags.length > 0 }}
+				warn={{ mail: problems.length > 0, form: inTags.length > 0, advanced: modeWarning(doc.config.settings) }}
 				changed={changed}
 				onCopy={copyShortcode}
 				onPreview={() => {
@@ -619,16 +623,18 @@ const App = () => {
 							hidden={'html' !== source}
 						/>
 						{'html' !== source && (
-							<SourceEditor
-								key={source}
-								ref={sourceRef}
-								lang={source}
-								value={doc.config.settings?.[source] || ''}
-								spaces={spaces}
-								readOnly={'js' === source && !data.canJs}
-								onSave={() => save()}
-								onChange={(value) => setConfig((c) => ({ ...c, settings: { ...c.settings, [source]: value } }))}
-							/>
+							<Suspense fallback={<div className="remaily-code" />}>
+								<SourceEditor
+									key={source}
+									ref={sourceRef}
+									lang={source}
+									value={doc.config.settings?.[source] || ''}
+									spaces={spaces}
+									readOnly={'js' === source && !data.canJs}
+									onSave={() => save()}
+									onChange={(value) => setConfig((c) => ({ ...c, settings: { ...c.settings, [source]: value } }))}
+								/>
+							</Suspense>
 						)}
 						<aside className="remaily-workspace__side">{'html' === source ? side : <SourceHelp lang={source} onInsert={(text) => sourceRef.current?.insert(text)} />}</aside>
 					</div>
