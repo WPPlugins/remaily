@@ -9,9 +9,14 @@ let uid = 0;
 const useId = (prefix) => useState(() => `remaily-${prefix}-${++uid}`)[0];
 
 // The label row (label, then right after it the "i" shown on hover), the folded tip under it, then the control; a
-// toggle's tip goes under the toggle
-export const Field = ({ label, help, id, children, inline = false }) => {
+// toggle's tip goes under the toggle. With onReset, a value that isn't the default gets a reset button
+export const Field = ({ label, help, id, children, inline = false, onReset }) => {
 	const [open, setOpen] = useState(false);
+	const reset = onReset && (
+		<button type="button" className="remaily-field-row__reset" title={__( 'Reset to default', 'remaily' )} aria-label={__( 'Reset to default', 'remaily' )} onClick={onReset}>
+			<Icon name="reset" />
+		</button>
+	);
 	const info = help && (
 		<button type="button" className={`remaily-field-row__info${open ? ' is-active' : ''}`} aria-expanded={open} aria-label={__( 'Help', 'remaily' )} onClick={() => setOpen(!open)}>
 			i
@@ -41,6 +46,7 @@ export const Field = ({ label, help, id, children, inline = false }) => {
 						</label>
 					)}
 					{info}
+					{reset}
 				</div>
 			)}
 			{tip}
@@ -49,11 +55,14 @@ export const Field = ({ label, help, id, children, inline = false }) => {
 	);
 };
 
-export const Text = ({ label, help, value, onChange, ...rest }) => {
+// The reset of a control given its default (initial): none while the value is the default
+const resetTo = (initial, value, onChange) => (initial === undefined || (value ?? '') === initial ? undefined : () => onChange(initial));
+
+export const Text = ({ label, help, value, onChange, initial, ...rest }) => {
 	const id = useId('text');
 
 	return (
-		<Field label={label} help={help} id={id}>
+		<Field label={label} help={help} id={id} onReset={resetTo(initial, value, onChange)}>
 			<input id={id} className="remaily-input" type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 		</Field>
 	);
@@ -294,11 +303,11 @@ export const NumberInput = ({ label, help, value, onChange, step = 1, min = 0, m
 	);
 };
 
-export const Textarea = ({ label, help, value, onChange, rows = 4, mono = false, ...rest }) => {
+export const Textarea = ({ label, help, value, onChange, initial, rows = 4, mono = false, ...rest }) => {
 	const id = useId('textarea');
 
 	return (
-		<Field label={label} help={help} id={id}>
+		<Field label={label} help={help} id={id} onReset={resetTo(initial, value, onChange)}>
 			<textarea id={id} className={`remaily-input${mono ? ' is-mono' : ''}`} rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 		</Field>
 	);
@@ -324,14 +333,14 @@ export const LinesControl = ({ label, help, value, toText, fromText, onChange, r
 	);
 };
 
-export const Select = ({ label, help, value, onChange, options }) => {
+export const Select = ({ label, help, value, onChange, options, initial }) => {
 	const id = useId('select');
 
 	// A saved value the list doesn't have (typed in before, or by an add-on) stays shown
 	const list = value && !(value in options) ? { ...options, [value]: value } : options;
 
 	return (
-		<Field label={label} help={help} id={id}>
+		<Field label={label} help={help} id={id} onReset={resetTo(initial, value, onChange)}>
 			<select id={id} className="remaily-input remaily-select" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
 				{Object.entries(list).map(([key, text]) => (
 					<option key={key} value={key}>

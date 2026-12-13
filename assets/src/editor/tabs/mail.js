@@ -1,14 +1,17 @@
 /**
- * Mail tab: Mail and Mail 2, and the tags they can use
+ * Mail tab: Mail and the second mail (mail_2), and the tags they can use
  */
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { ChipsControl, Textarea, Text, Toggle } from '../controls.js';
 import data, { mailProblems, placed, typeOf } from '../state.js';
 
-const MailPanel = ({ title, intro, mail, onChange, focus, files }) => {
+// The fields with a reset to their default
+const RESETS = ['to', 'from', 'subject', 'headers', 'body'];
+
+const MailPanel = ({ title, intro, mail, defaults, onChange, focus, files }) => {
 	const set = (key, value) => onChange({ ...mail, [key]: value });
-	const bind = (key) => ({ value: mail[key], onChange: (v) => set(key, v), onFocus: (e) => (focus.current = { el: e.target, key, set }) });
+	const bind = (key) => ({ value: mail[key], initial: RESETS.includes(key) ? defaults[key] : undefined, onChange: (v) => set(key, v), onFocus: (e) => (focus.current = { el: e.target, key, set }) });
 
 	return (
 		<section className="remaily-panel">
@@ -64,6 +67,20 @@ const MailTab = ({ config, template, update }) => {
 		});
 	};
 
+	// What the fields reset to: the plugin's, with replies to the visitor's email when the form asks for one (as a new form)
+	const email = fields.find((n) => config.fields[n]?.type === 'email');
+	const defaults = {
+		...data.mailDefaults,
+		headers: email ? `Reply-To: [${email}]` : '',
+		body: `[_all_fields]\n\n-- \n${__( 'This mail was sent from a contact form on [_site_title] ([_site_url]).', 'remaily' )}`,
+	};
+	const defaults2 = {
+		...data.mailDefaults,
+		...(email && { to: `[${email}]` }),
+		headers: 'Reply-To: [_site_admin_email]',
+		body: `[_all_fields]\n\n-- \n${__( 'This mail is a copy of the message you sent on [_site_title] ([_site_url]).', 'remaily' )}`,
+	};
+
 	const problems = mailProblems(config, template);
 
 	return (
@@ -81,16 +98,16 @@ const MailTab = ({ config, template, update }) => {
 						</ul>
 					</section>
 				)}
-				<MailPanel title={__( 'Mail', 'remaily' )} mail={config.mail} focus={focus} files={files} onChange={(v) => update('mail', v)} />
+				<MailPanel title={__( 'Mail', 'remaily' )} mail={config.mail} defaults={defaults} focus={focus} files={files} onChange={(v) => update('mail', v)} />
 				<section className="remaily-panel">
 					<Toggle
-						label={__( 'Send Mail 2', 'remaily' )}
-						help={__( 'A second mail sent after the first one, often a copy for the person who filled in the form.', 'remaily' )}
+						label={__( 'Send a second mail', 'remaily' )}
+						help={__( 'Sent after the first one, often a thank-you or a copy for the person who filled in the form.', 'remaily' )}
 						checked={config.mail_2.active}
 						onChange={(v) => update('mail_2', { ...config.mail_2, active: v })}
 					/>
 				</section>
-				{config.mail_2.active && <MailPanel title={__( 'Mail 2', 'remaily' )} mail={config.mail_2} focus={focus} files={files} onChange={(v) => update('mail_2', v)} />}
+				{config.mail_2.active && <MailPanel title={__( 'Second mail', 'remaily' )} intro={__( 'To send it to the visitor, put their email tag in To, such as [your_email].', 'remaily' )} mail={config.mail_2} defaults={defaults2} focus={focus} files={files} onChange={(v) => update('mail_2', v)} />}
 			</div>
 			<aside className="remaily-mail__tags">
 				<h3>{__( 'Tags', 'remaily' )}</h3>

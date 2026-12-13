@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,13 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.5 =
+* New: To, From, Subject, Additional headers, Message and Form style get a "Reset to default" button when changed.
+* New: Accounts add-on on the Add-ons page, free: log in, sign up and lost password forms, and a Password field.
+* New: Type { in the form's code to pick a value it can fill in, such as {page_title} or {user_email}.
+* Tweak: "Mail 2" is now "Second mail", with a tip on sending it to the visitor.
+* Fix: An add-on's window no longer draws a line right under its "Saved." note.
 
 = 1.0.4 =
 * New: Open and close in Advanced: a form opens on a date, closes on a date, or closes after so many entries, with a message of its own for each.

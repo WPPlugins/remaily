@@ -118,6 +118,7 @@ const AdvancedTab = ({ config, update, formCode, onCopy, onPaste }) => {
 					label={__( 'Form style', 'remaily' )}
 					help={__( 'Re:Maily style: the plugin draws the form and its fields. Inherit from theme: no Re:Maily CSS, your theme styles everything. A field can still pick a style of its own, and your theme can add styles in its remaily/ folder.', 'remaily' )}
 					value={settings.style}
+					initial="default"
 					options={data.formStyles || { default: __( 'Re:Maily style', 'remaily' ) }}
 					onChange={(v) => set('style', v)}
 				/>

@@ -497,8 +497,9 @@
 		gap: 4px 16px;
 	}
 
-	// Right under the header: its line is enough
-	&__head + &__settings > &__part {
+	// Right under the header, or the note under it: their line or box is enough
+	&__head + &__settings > &__part,
+	& > .vlt-settings-page__note + &__settings > &__part {
 		border-top: 0;
 	}
 

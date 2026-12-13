@@ -241,7 +241,7 @@ export const mailProblems = (config, template) => {
 			return;
 		}
 
-		const which = key === 'mail' ? __( 'Mail', 'remaily' ) : __( 'Mail 2', 'remaily' );
+		const which = key === 'mail' ? __( 'Mail', 'remaily' ) : __( 'Second mail', 'remaily' );
 
 		if (!String(mail.to || '').trim()) {
 			problems.push({ mail: which, text: __( 'To is empty, so this mail has nowhere to go.', 'remaily' ) });

@@ -8,13 +8,36 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { LRLanguage, LanguageSupport, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { parser } from '@lezer/html';
 import { MIME_MOVE, MIME_NEW, clearDrop, dragField, dropField, dropHandlers, freeSpot, showSpots, groupAt, groupEnd, highlight, infoFacet, lowerNames, pairedGroups, pasteCopies, spaced, tokenField } from './cm.js';
-import { TOKEN, outsideTag } from './state.js';
+import data, { TOKEN, outsideTag } from './state.js';
 
 // HTML alone: @codemirror/lang-html would add the CSS and JavaScript languages, far heavier than a form needs
 const html = new LanguageSupport(LRLanguage.define({ name: 'html', parser }));
 
 const info = new Compartment();
 const indent = new Compartment();
+const complete = new Compartment();
+
+// The values the code can take from the visit ({page_title}, {user_email}, an add-on's: Defaults::tokens()), offered
+// as { is typed; the completion's script loads with the first {
+const tags = Object.entries(data.codeTokens || {});
+const tagSource = (context) => {
+	const word = context.matchBefore(/\{[a-z_:]*/);
+
+	// By how they start: {pa gives the page's, not every name with a p and an a
+	return word ? { from: word.from, options: tags.filter(([label]) => label.startsWith(word.text)).map(([label, detail]) => ({ label, detail })), filter: false } : null;
+};
+const completing = new WeakSet();
+const loadCompletion = EditorView.inputHandler.of((view, from, to, text) => {
+	if ('{' === text && tags.length && !completing.has(view)) {
+		completing.add(view);
+		import('@codemirror/autocomplete').then(({ autocompletion, startCompletion }) => {
+			view.dispatch({ effects: complete.reconfigure(autocompletion({ override: [tagSource], icons: false })) });
+			startCompletion(view);
+		});
+	}
+
+	return false;
+});
 
 const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spaces, handlers, hidden }, ref) => {
 	const parent = useRef(null);
@@ -53,6 +76,8 @@ const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spac
 					// HTML reads left to right on an RTL screen too
 					EditorView.editorAttributes.of({ dir: 'ltr' }),
 					indent.of([indentUnit.of(' '.repeat(spaces)), EditorState.tabSize.of(spaces)]),
+					complete.of([]),
+					loadCompletion,
 					info.of(infoFacet.of({ fields, groups, selected, handlers: proxy })),
 					lowerNames,
 					pairedGroups,

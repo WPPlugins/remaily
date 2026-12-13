@@ -102,6 +102,17 @@ class AddonsPage {
 				'icon'        => Icons::icon( 'pdf' ),
 				'color'       => '#ffefe6',
 			],
+			'accounts' => [
+				'name'        => __( 'Accounts', 'remaily' ),
+				'description' => __( 'Log in, sign up and lost password forms built like any other form, in your theme\'s look, with a Password field. WordPress does the work, so security plugins still watch it.', 'remaily' ),
+				'premium'     => true,
+				'pay_what_you_want' => true,
+				'category'    => __( 'Content', 'remaily' ),
+				'tags'        => [ __( 'Login', 'remaily' ), __( 'Registration', 'remaily' ), __( 'Members', 'remaily' ) ],
+				'url'         => 'https://vlthemes.gumroad.com/l/remaily-accounts-addon',
+				'icon'        => Icons::icon( 'accounts' ),
+				'color'       => '#eaf0ff',
+			],
 			'google-sheets' => [
 				'name'        => 'Google Sheets',
 				'description' => __( 'Every message lands in your Google Sheets spreadsheet as a row, a column per field. Send the entries you already have with one click.', 'remaily' ),

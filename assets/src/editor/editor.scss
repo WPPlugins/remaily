@@ -1717,6 +1717,38 @@
 	}
 }
 
+// A value that isn't the default: its reset button on hover (as in the theme Customizer)
+.remaily-field-row__reset {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	margin-left: auto;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+	opacity: 0;
+	transition: opacity .15s, color .15s;
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	.remaily-field-row:hover &,
+	&:focus-visible {
+		opacity: 1;
+	}
+
+	&:hover {
+		color: var(--re-accent);
+	}
+}
+
 // Beside a checkbox: its tip under the label, clear of the box
 .remaily-field-row.is-inline .remaily-field-row__help {
 	margin: 6px 0 4px 28px;
@@ -3075,4 +3107,67 @@
 	width: 16px;
 	height: 16px;
 	padding: 0;
+}
+
+// The list of an add-on's code tags, as { is typed (remaily_code_tags)
+.remaily-editor .cm-editor .cm-tooltip.cm-tooltip-autocomplete {
+	padding: 6px;
+	overflow: hidden;
+	background: #fff;
+	border: 1px solid var(--re-border-strong);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+
+	> ul {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		max-height: 260px;
+		padding: 0;
+		overflow-y: auto;
+		margin: 0;
+		font-family: inherit;
+
+		// A long list scrolls: its items keep their height
+		> li {
+			display: flex;
+			flex: none;
+			gap: 16px;
+			align-items: center;
+			padding: 8px 12px;
+			margin: 0;
+			line-height: 1.4;
+			border-radius: 6px;
+
+			&:hover:not([aria-selected]) {
+				background: var(--re-accent-soft);
+			}
+
+			&[aria-selected] {
+				color: #fff;
+				background: var(--re-accent);
+
+				.cm-completionDetail {
+					color: rgb(255 255 255 / 80%);
+				}
+			}
+		}
+	}
+
+	.cm-completionLabel {
+		font-family: var(--re-mono);
+		font-size: 12px;
+	}
+
+	.cm-completionMatchedText {
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.cm-completionDetail {
+		margin-inline-start: auto;
+		font-size: 12px;
+		font-style: normal;
+		color: var(--re-muted);
+	}
 }

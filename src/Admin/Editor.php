@@ -4,6 +4,7 @@ namespace VLT\Remaily\Admin;
 
 use VLT\Remaily\Addons\Addons;
 use VLT\Remaily\Addons\AddonsPage;
+use VLT\Remaily\Core\Config;
 use VLT\Remaily\Core\Messages;
 use VLT\Remaily\Fields\FieldRegistry;
 use VLT\Remaily\Forms\Form;
@@ -141,6 +142,10 @@ class Editor {
 			'settingTitles'   => Messages::setting_titles(),
 			'stepMessages'    => array_keys( Messages::of_steps() ),
 			'specialTags'  => MailTags::specials(),
+			// What a mail's fields reset to
+			'mailDefaults' => Config::mail_defaults(),
+			// The values the form's code can take from the visit, offered as { is typed there (remaily_default_sources adds more)
+			'codeTokens'   => (object) \VLT\Remaily\Front\Defaults::tokens(),
 			/**
 			 * Tags of an add-on's own files a mail can attach, offered beside the form's file fields: [ tag => label ]
 			 *
