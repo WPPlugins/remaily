@@ -11,7 +11,7 @@ import SourceHelp from './source-help.js';
 import { MIME_NEW, chipElement, dragChip } from './cm.js';
 import { Icon } from './icons.js';
 import { EmptySidebar, FieldSidebar, GroupSidebar } from './sidebar.js';
-import data, { changeType, freeName, mailProblems, misplaced, modeWarning, nameFree, placed, places, prune, rename, typeOf, types } from './state.js';
+import data, { changeType, freeName, mailProblems, misplaced, modeWarning, nameFree, placed, places, prune, rename, typeOf, types, usedBy } from './state.js';
 import MailTab from './tabs/mail.js';
 import MessagesTab from './tabs/messages.js';
 import AdvancedTab from './tabs/advanced.js';
@@ -126,8 +126,9 @@ const App = () => {
 	const problems = useMemo(() => mailProblems(doc.config, doc.template), [doc.config, doc.template]);
 	const inTags = useMemo(() => misplaced(doc.template), [doc.template]);
 
-	const say = useCallback((text, type = 'success') => {
-		setNotice({ text, type, key: Date.now() });
+	// action: { label, run }, a button in the notice, such as Undo
+	const say = useCallback((text, type = 'success', action = null) => {
+		setNotice({ text, type, action, key: Date.now() });
 	}, []);
 
 	useEffect(() => {
@@ -135,7 +136,7 @@ const App = () => {
 			return;
 		}
 
-		const timer = setTimeout(() => setNotice(null), 2600);
+		const timer = setTimeout(() => setNotice(null), notice.action ? 6000 : 2600);
 
 		return () => clearTimeout(timer);
 	}, [notice]);
@@ -180,8 +181,10 @@ const App = () => {
 		const name = `${base}_${n}`;
 
 		setField(name, structuredClone(docRef.current.config.fields[inner] || { ...types[0].defaults, type: types[0].type }));
-		code.current.insert(`[[${name}]]`, pos + length);
+		code.current.insert(`[[${name}]]`, pos + length, true);
 		setSelected({ kind: 'field', name });
+		/* translators: %s: the new field's name */
+		say(sprintf( __( '%s added.', 'remaily' ), name ), 'success', undoAction(() => setSelected((s) => (s?.name === name ? { kind: 'field', name: inner } : s))));
 	};
 
 	// Save, as published by default; "Save as draft" keeps it off the site
@@ -223,6 +226,24 @@ const App = () => {
 		setTab('form');
 	};
 
+	// An Email field on a line of its own before the submit button's, and Reply-To it when the headers have none
+	const addEmail = () => {
+		const { template, config } = docRef.current;
+		const name = freeName('email', config, template);
+		const submit = template.indexOf('[[submit');
+		const at = submit < 0 ? template.length : template.lastIndexOf('\n', submit) + 1;
+		const indent = submit < 0 ? '' : template.slice(at).match(/^[ \t]*/)[0];
+
+		setConfig((c) => ({
+			...c,
+			fields: { ...c.fields, [name]: { ...(typeOf('email')?.defaults || {}), type: 'email' } },
+			mail: String(c.mail?.headers || '').trim() ? c.mail : { ...c.mail, headers: `Reply-To: [${name}]` },
+		}));
+		code.current.view().dispatch({ changes: { from: at, insert: `${submit < 0 && at && !template.endsWith('\n') ? '\n' : ''}${indent}[[${name}]]\n` } });
+		setSelected({ kind: 'field', name });
+		setTab('form');
+	};
+
 	const wrap = () => {
 		const view = code.current.view();
 
@@ -251,18 +272,39 @@ const App = () => {
 		return '';
 	};
 
+	// The group's settings stay until the save (prune()), so Undo brings it back with its conditions
 	const ungroup = (name) => {
 		code.current.ungroup(name);
-		// A step's Back, Next and progress go with it
-		code.current.removeTokens(name);
-		setConfig((c) => {
-			const groups = { ...c.groups };
-
-			delete groups[name];
-
-			return { ...c, groups };
-		});
 		setSelected(null);
+		/* translators: %s: group name */
+		say(sprintf( __( '%s ungrouped.', 'remaily' ), name ), 'success', undoAction(() => setSelected({ kind: 'group', name })));
+	};
+
+	const undoAction = (after) => ({
+		label: __( 'Undo', 'remaily' ),
+		run: () => {
+			code.current.undo();
+			after?.();
+		},
+	});
+
+	// The field and every chip of it go; the settings stay until the save, so Undo brings it back whole
+	const deleteField = (name) => {
+		const places = usedBy(docRef.current.config, name);
+
+		if (places.length && !window.confirm(sprintf(
+			/* translators: 1: field name, 2: places, such as Mail, Second mail */
+			__( '%1$s is used in %2$s. Delete it anyway? There it will be empty.', 'remaily' ),
+			name,
+			places.join(', ')
+		))) {
+			return;
+		}
+
+		code.current.removeTokens(name);
+		setSelected(null);
+		/* translators: %s: field name */
+		say(sprintf( __( '%s deleted.', 'remaily' ), name ), 'success', undoAction(() => setSelected({ kind: 'field', name })));
 	};
 
 	const handlers = {
@@ -282,6 +324,7 @@ const App = () => {
 		removeAt: (pos, name) => {
 			code.current.removeAt(pos, `[[${name}]]`);
 			setSelected((s) => (s?.name === name ? null : s));
+			say(__( 'Removed.', 'remaily' ), 'success', undoAction());
 		},
 		// Places ([[captcha]]…) are only placed: no settings
 		insert: (type, pos) => (places[type] ? code.current.insert(`[[${type}]]`, pos) : addField(type, pos)),
@@ -444,9 +487,13 @@ const App = () => {
 				onChange={(field) => setField(name, field)}
 				onType={(type) => setField(name, changeType(fields[name], type))}
 				onRename={(to) => renameItem('field', name, to)}
-				onDelete={() => {
-					code.current.removeTokens(name);
-					setSelected(null);
+				onDelete={() => deleteField(name)}
+				onDuplicate={() => {
+					const pos = docRef.current.template.indexOf(`[[${name}]]`);
+
+					if (pos >= 0) {
+						duplicate({ inner: name, pos, length: name.length + 4 });
+					}
 				}}
 				onBack={() => setSelected(null)}
 				onInsert={(text) => code.current.insertText(text)}
@@ -488,6 +535,8 @@ const App = () => {
 			setTab(ids[index]);
 		} else if ('back' === action && !previewing && !describing) {
 			setSelected(null);
+		} else if ('delete' === action && !previewing && !describing && 'field' === selected?.kind && placed(doc.template).fields.includes(selected.name)) {
+			deleteField(selected.name);
 		}
 	};
 
@@ -643,7 +692,7 @@ const App = () => {
 
 			{tab !== 'form' && (
 				<div className="remaily-card remaily-sheet">
-					{tab === 'mail' && <MailTab config={doc.config} template={doc.template} update={update} />}
+					{tab === 'mail' && <MailTab config={doc.config} template={doc.template} update={update} onAddEmail={addEmail} />}
 					{tab === 'messages' && <MessagesTab config={doc.config} template={doc.template} update={update} />}
 					{tab === 'advanced' && <AdvancedTab config={doc.config} update={update} formCode={shareCode} onCopy={copyCode} onPaste={pasteCode} />}
 					{extraTabs.map((t) => tab === t.id && <AddonTab key={t.id} tab={t} config={doc.config} template={doc.template} update={update} />)}
@@ -703,6 +752,18 @@ const App = () => {
 			{notice && (
 				<div key={notice.key} className={`remaily-notice is-${notice.type}`} role="status">
 					{notice.text}
+					{notice.action && (
+						<button
+							type="button"
+							className="remaily-notice__action"
+							onClick={() => {
+								notice.action.run();
+								setNotice(null);
+							}}
+						>
+							{notice.action.label}
+						</button>
+					)}
 				</div>
 			)}
 		</div>

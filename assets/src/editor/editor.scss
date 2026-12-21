@@ -185,6 +185,7 @@
 	&.is-full {
 		width: 100%;
 	}
+
 }
 
 // Header
@@ -1251,6 +1252,31 @@
 	color: var(--re-muted);
 }
 
+// Duplicate and Delete, apart from the settings, under a title as Keyboard shortcuts'
+.remaily-side__zone {
+	display: grid;
+	gap: 10px;
+	margin-top: 16px;
+
+	h3 {
+		@include group-title;
+		margin-bottom: 2px;
+	}
+}
+
+.remaily-side__danger {
+	display: grid;
+	gap: 10px;
+	padding: 14px;
+	background: color-mix(in srgb, var(--re-danger) 5%, #fff);
+	border: 1px solid color-mix(in srgb, var(--re-danger) 25%, #fff);
+	border-radius: var(--re-radius);
+
+	.remaily-side__note {
+		color: var(--re-danger);
+	}
+}
+
 .remaily-side__pair {
 	display: grid;
 	gap: 8px;
@@ -1447,6 +1473,21 @@
 	}
 }
 
+// No email to answer (Mail): a line and a button to add one
+.remaily-panel.remaily-mail__tip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+
+	p {
+		flex: 1 1 260px;
+		margin: 0;
+		color: var(--re-text-2);
+	}
+}
+
 // Something to check on a tab (Mail): a warning sign before its label
 .remaily-tab__problem {
 	display: inline-flex;
@@ -1592,6 +1633,22 @@
 	&.is-open .remaily-palette__item .remaily-icon:last-child svg {
 		transform: rotate(180deg);
 	}
+}
+
+.remaily-more__search,
+.remaily-more__none {
+	// The whole row of a two-column menu
+	grid-column: 1 / -1;
+}
+
+.remaily-more__search {
+	inline-size: 100%;
+	margin-block-end: 4px;
+}
+
+.remaily-more__none {
+	padding: 10px;
+	color: var(--re-muted);
 }
 
 .remaily-save__menu.remaily-more__menu {
@@ -2734,6 +2791,27 @@
 
 	&.is-error {
 		background: var(--re-danger);
+	}
+
+	// As WordPress's snackbar action: white, underlined, plain on hover
+	&__action {
+		margin-left: 32px;
+		padding: 0;
+		font: inherit;
+		color: #fff;
+		text-decoration: underline;
+		background: none;
+		border: 0;
+		cursor: pointer;
+
+		&:hover {
+			text-decoration: none;
+		}
+
+		&:focus-visible {
+			outline: 1.5px solid currentColor;
+			outline-offset: 2px;
+		}
 	}
 }
 

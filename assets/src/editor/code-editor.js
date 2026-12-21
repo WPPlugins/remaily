@@ -4,7 +4,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from '@wordpress/element';
 import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, drawSelection } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, undo } from '@codemirror/commands';
 import { LRLanguage, LanguageSupport, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { parser } from '@lezer/html';
 import { MIME_MOVE, MIME_NEW, clearDrop, dragField, dropField, dropHandlers, freeSpot, showSpots, groupAt, groupEnd, highlight, infoFacet, lowerNames, pairedGroups, pasteCopies, spaced, tokenField } from './cm.js';
@@ -127,13 +127,14 @@ const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spac
 		view: () => view.current,
 		focus: () => view.current.focus(),
 		// Insert a token at a position (the cursor by default)
-		insert(text, pos) {
+		// apart: a step of its own for undo(), not merged with the typing before it
+		insert(text, pos, apart = false) {
 			const v = view.current;
 			// Never inside a tag, where it would break it: after the tag instead
 			const at = outsideTag(v.state.doc.toString(), pos ?? v.state.selection.main.head);
 			const insert = spaced(v.state.doc.toString(), at, text);
 
-			v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length } });
+			v.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, annotations: apart ? isolateHistory.of('full') : undefined });
 			v.focus();
 		},
 		// Text such as [[name:key]]: in place of the selected text, else right at the cursor (in an attribute's value too)
@@ -157,8 +158,12 @@ const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spac
 			const v = view.current;
 
 			if (v.state.sliceDoc(pos, pos + token.length) === token) {
-				v.dispatch({ changes: { from: pos, to: pos + token.length, insert: '' } });
+				v.dispatch({ changes: { from: pos, to: pos + token.length, insert: '' }, annotations: isolateHistory.of('full') });
 			}
+		},
+		// Take back the last change: a removal is its own undo step
+		undo() {
+			undo(view.current);
 		},
 		// Rename every [[from]] (or group) token
 		renameTokens(from, to, kind) {
@@ -181,7 +186,7 @@ const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spac
 			const v = view.current;
 			const changes = [...v.state.doc.toString().matchAll(TOKEN)].filter((m) => m[1] === name || m[1].startsWith(`${name}:`)).map((m) => ({ from: m.index, to: m.index + m[0].length, insert: '' }));
 
-			v.dispatch({ changes });
+			v.dispatch({ changes, annotations: isolateHistory.of('full') });
 		},
 		// Wrap the selected lines in a group
 		wrap(name) {
@@ -218,7 +223,11 @@ const CodeEditor = forwardRef(({ value, onChange, fields, groups, selected, spac
 				return l.text.trim().length === len && l.number < v.state.doc.lines ? { from: l.from, to: l.to + 1 } : { from: pos, to: pos + len };
 			};
 
-			v.dispatch({ changes: [{ ...line(open.index, open[0].length), insert: '' }, { ...(text.slice(close, end) === '[[/group]]' ? line(close, 10) : { from: end, to: end }), insert: '' }] });
+			// A step's Back, Next and progress ([[name:next]]) go with it, in the same step for undo()
+			const parts = [...text.matchAll(TOKEN)].filter((m) => m[1].startsWith(`${name}:`)).map((m) => ({ from: m.index, to: m.index + m[0].length, insert: '' }));
+			const changes = [{ ...line(open.index, open[0].length), insert: '' }, { ...(text.slice(close, end) === '[[/group]]' ? line(close, 10) : { from: end, to: end }), insert: '' }, ...parts];
+
+			v.dispatch({ changes: changes.sort((a, b) => a.from - b.from), annotations: isolateHistory.of('full') });
 		},
 		// Change the indent unit of every line: each step of `from` spaces (or a tab) becomes `to` spaces
 		reindent(from, to) {

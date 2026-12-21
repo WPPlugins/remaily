@@ -4,7 +4,7 @@
  */
 import { useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
+import { displayShortcut, isAppleOS, isKeyboardEvent } from '@wordpress/keycodes';
 
 // Action => [ modifier, key ]
 const KEYS = {
@@ -14,7 +14,8 @@ const KEYS = {
 };
 
 /**
- * Calls run( action ) on its shortcut, run( 'tab', index ) on Ctrl+Alt+1…9; Escape goes back to the field list
+ * Calls run( action ) on its shortcut, run( 'tab', index ) on Ctrl+Alt+1…9; Escape goes back to the field list, Delete
+ * (⌫ on a Mac) deletes the selected field. Those two only while no text is being typed
  *
  * @param {Function} run Handler
  */
@@ -35,8 +36,13 @@ export function useShortcuts(run) {
 			} else if (tab) {
 				event.preventDefault();
 				run('tab', tab - 1);
-			} else if ('Escape' === event.key && !event.target.closest?.('input, textarea, select, [contenteditable="true"], .remaily-dialog')) {
+			} else if (event.target.closest?.('input, textarea, select, [contenteditable="true"], .remaily-dialog')) {
+				return;
+			} else if ('Escape' === event.key) {
 				run('back');
+			} else if (['Delete', 'Backspace'].includes(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+				event.preventDefault();
+				run('delete');
 			}
 		};
 
@@ -56,6 +62,7 @@ export function ShortcutList() {
 		[__( 'Describe your form', 'remaily' ), displayShortcut.access('d')],
 		[__( 'Select code, then: make it a group', 'remaily' ), displayShortcut.primary('g')],
 		[__( 'Form, Mail, Messages, Advanced', 'remaily' ), displayShortcut.access('1') + '…4'],
+		[__( 'Delete the selected field', 'remaily' ), isAppleOS() ? '⌫' : 'Delete'],
 		[__( 'Back to the field list', 'remaily' ), 'Esc'],
 	];
 

@@ -140,6 +140,45 @@ export const changeType = (field, type) => {
 };
 
 /**
+ * Where the settings use a field besides the form: the mails, group conditions, Output fields
+ *
+ * @param {Object} config Settings
+ * @param {string} name   Field name
+ * @return {string[]} The places, as people read them
+ */
+export const usedBy = (config, name) => {
+	const places = [];
+	const tagged = (mail) => ['to', 'from', 'subject', 'headers', 'body', 'attachments'].some((key) => {
+		const text = String(mail?.[key] || '');
+
+		return text.includes(`[${name}]`) || text.includes(`[_raw_${name}]`);
+	});
+
+	if (tagged(config.mail)) {
+		places.push(__( 'Mail', 'remaily' ));
+	}
+
+	if (config.mail_2?.active && tagged(config.mail_2)) {
+		places.push(__( 'Second mail', 'remaily' ));
+	}
+
+	Object.entries(config.groups || {}).forEach(([group, g]) => {
+		if ((g.rules || []).some((r) => r.field === name)) {
+			/* translators: %s: group name */
+			places.push(sprintf( __( 'the conditions of %s', 'remaily' ), group ));
+		}
+	});
+
+	Object.entries(config.fields || {}).forEach(([field, f]) => {
+		if (field !== name && f.source === name) {
+			places.push(field);
+		}
+	});
+
+	return places;
+};
+
+/**
  * Replace a name everywhere the settings use it: the fields' key, output sources, group rules, mail tags
  *
  * @param {Object} config Settings

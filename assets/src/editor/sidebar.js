@@ -241,7 +241,7 @@ const InfoChips = ({ name, items, onInsert, label, help }) => (
 	</Field>
 );
 
-export const FieldSidebar = ({ name, field, fields, template, onChange, onRename, onType, onDelete, onBack, onInsert }) => {
+export const FieldSidebar = ({ name, field, fields, template, onChange, onRename, onType, onDuplicate, onDelete, onBack, onInsert }) => {
 	const type = typeOf(field.type);
 	const set = (key, value) => onChange({ ...field, [key]: value });
 	const fieldNames = placed(template).fields.filter((n) => n !== name);
@@ -326,9 +326,18 @@ export const FieldSidebar = ({ name, field, fields, template, onChange, onRename
 				</p>
 			)}
 
-			<Button variant="danger" icon="trash" className="is-full" onClick={onDelete}>
-				{__( 'Delete field', 'remaily' )}
-			</Button>
+			<section className="remaily-side__zone">
+				<h3>{__( 'Actions', 'remaily' )}</h3>
+				<Button icon="copy" className="is-full" onClick={onDuplicate}>
+					{__( 'Duplicate field', 'remaily' )}
+				</Button>
+				<div className="remaily-side__danger">
+					<p className="remaily-side__note">{__( 'Takes the field out of the form. Undo brings it back until you save.', 'remaily' )}</p>
+					<Button variant="danger" icon="trash" className="is-full" onClick={onDelete}>
+						{__( 'Delete field', 'remaily' )}
+					</Button>
+				</div>
+			</section>
 		</div>
 	);
 };

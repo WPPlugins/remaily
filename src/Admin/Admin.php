@@ -86,7 +86,11 @@ class Admin {
 	 * Menu entries
 	 */
 	public static function menu() {
-		add_menu_page( __( 'Contact Forms', 'remaily' ), _x( 'Contact Form', 'admin menu', 'remaily' ), self::CAPABILITY, self::LIST_PAGE, '', Icons::menu_icon(), 30 );
+		// The unread count on the menu too, as Comments has it, so it shows while the menu is closed
+		$unread = Entries::unread();
+		$title  = _x( 'Contact Form', 'admin menu', 'remaily' ) . ( $unread ? ' <span class="awaiting-mod count-' . $unread . '"><span class="pending-count">' . number_format_i18n( $unread ) . '</span></span>' : '' );
+
+		add_menu_page( __( 'Contact Forms', 'remaily' ), $title, self::CAPABILITY, self::LIST_PAGE, '', Icons::menu_icon(), 30 );
 		add_submenu_page( self::LIST_PAGE, __( 'Contact Forms', 'remaily' ), __( 'Contact Forms', 'remaily' ), self::CAPABILITY, self::LIST_PAGE );
 
 		add_submenu_page( self::LIST_PAGE, __( 'Add New Form', 'remaily' ), __( 'Add New', 'remaily' ), self::CAPABILITY, self::NEW_PAGE . '&_wpnonce=' . wp_create_nonce( self::NEW_NONCE ) );

@@ -3,7 +3,7 @@
  */
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { ChipsControl, Textarea, Text, Toggle } from '../controls.js';
+import { Button, ChipsControl, Textarea, Text, Toggle } from '../controls.js';
 import data, { mailProblems, placed, typeOf } from '../state.js';
 
 // The fields with a reset to their default
@@ -42,7 +42,7 @@ const MailPanel = ({ title, intro, mail, defaults, onChange, focus, files }) => 
 	);
 };
 
-const MailTab = ({ config, template, update }) => {
+const MailTab = ({ config, template, update, onAddEmail }) => {
 	const focus = useRef(null);
 	const fields = placed(template).fields.filter((n) => typeOf(config.fields[n]?.type)?.submits);
 	// What a mail can attach: file and signature fields, and an add-on's own files (the entry as a PDF)
@@ -96,6 +96,14 @@ const MailTab = ({ config, template, update }) => {
 								</li>
 							))}
 						</ul>
+					</section>
+				)}
+				{!email && !/^\s*reply-to\s*:/im.test(config.mail?.headers || '') && (
+					<section className="remaily-panel remaily-mail__tip">
+						<p>{__( "This form doesn't ask for an email address, so Reply in your mail app won't answer the visitor.", 'remaily' )}</p>
+						<Button icon="email" onClick={onAddEmail}>
+							{__( 'Add an Email field', 'remaily' )}
+						</Button>
 					</section>
 				)}
 				<MailPanel title={__( 'Mail', 'remaily' )} mail={config.mail} defaults={defaults} focus={focus} files={files} onChange={(v) => update('mail', v)} />

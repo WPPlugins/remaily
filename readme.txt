@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,16 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.6 =
+* New: Duplicate field button in the field's settings.
+* New: A search in the field buttons' More menu.
+* New: Delete (⌫ on a Mac) deletes the selected field, with Undo.
+* New: The Mail tab offers to add an Email field when the form has none to reply to.
+* Tweak: Deleting a field shows Undo, and asks first when the mail, a group's conditions or an Output field use it.
+* Tweak: Duplicating a field shows Undo.
+* Tweak: Ungrouping shows Undo, which brings the group back with its conditions.
+* Tweak: The Contact Form menu shows the count of unread entries, as Comments does, while it is closed.
 
 = 1.0.5 =
 * New: To, From, Subject, Additional headers, Message and Form style get a "Reset to default" button when changed.
