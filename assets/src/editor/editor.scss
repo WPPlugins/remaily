@@ -191,9 +191,20 @@
 // Header
 
 .remaily-head {
+	// Sticky by its tabs: the title part goes up under the admin bar, the tabs and Preview stay (header.js measures)
+	position: sticky;
+	top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--remaily-head-offset, 0px));
+	z-index: 6;
 	display: grid;
 	grid-template-columns: 1fr auto;
 	align-items: center;
+	transition: box-shadow .2s;
+
+	&.is-stuck {
+		border-top-left-radius: 0;
+		border-top-right-radius: 0;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 6%);
+	}
 }
 
 .remaily-head__brand {
@@ -1379,6 +1390,91 @@
 	}
 }
 
+// A length (tree.js UnitInput): the number and its unit in one box that hovers and focuses as a text input
+// (text-input); the unit muted, a short line before it once the box is hovered
+.remaily-editor .remaily-number__box {
+	display: flex;
+	align-items: stretch;
+	min-height: 40px;
+	overflow: hidden;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: var(--re-radius);
+	transition: border-color .2s, box-shadow .2s;
+
+	&:hover {
+		border-color: #8c8f94;
+	}
+
+	&:focus-within {
+		border-color: #1d2327;
+		box-shadow: 0 0 0 3px rgba($brand, .14);
+	}
+
+	.remaily-input {
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+
+		&,
+		&:hover,
+		&:focus {
+			box-shadow: none;
+		}
+	}
+}
+
+.remaily-editor .remaily-number__unit {
+	position: relative;
+	flex: none;
+	width: auto;
+	min-width: 44px;
+	min-height: 0;
+	padding: 0 14px;
+	margin: 0;
+	font-size: 12px;
+	font-weight: var(--re-medium);
+	line-height: 1;
+	color: var(--re-muted);
+	text-align: center;
+	appearance: none;
+	cursor: pointer;
+	border: 0;
+	border-radius: 0;
+	outline: none;
+	box-shadow: none;
+	// The line: inset from the top and bottom, a divider rather than a border
+	background: linear-gradient(#dcdcde, #dcdcde) left center / 1px 0 no-repeat;
+	transition: color .2s, background-size .2s, background-color .2s;
+
+	&:is(select):hover,
+	&:is(select):focus-visible {
+		color: $brand;
+		background-color: rgba($brand, .06);
+		background-size: 1px 100%;
+	}
+
+	&.is-static {
+		display: flex;
+		align-items: center;
+		cursor: default;
+	}
+}
+
+.remaily-editor .remaily-number__box:is(:hover, :focus-within) .remaily-number__unit {
+	color: var(--re-text);
+	background-size: 1px 55%;
+
+	&:is(select):is(:hover, :focus-visible) {
+		color: $brand;
+		background-color: rgba($brand, .06);
+		background-size: 1px 100%;
+	}
+}
+
 .remaily-number__ruler {
 	display: flex;
 	align-items: center;
@@ -1783,6 +1879,8 @@
 	width: 20px;
 	height: 20px;
 	padding: 0;
+	// Taller than the label: it shows without moving the field under it
+	margin-block: -1px;
 	margin-left: auto;
 	color: var(--re-muted);
 	cursor: pointer;
@@ -1819,6 +1917,44 @@
 }
 
 // As on the Settings page (abstracts/controls)
+// A color: a swatch of it (the browser's picker under it), then the text; empty, a crossed swatch
+.remaily-color {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.remaily-color__swatch {
+	position: relative;
+	flex: none;
+	inline-size: 40px;
+	block-size: 40px;
+	overflow: hidden;
+	cursor: pointer;
+	background:
+		linear-gradient(var(--remaily-swatch), var(--remaily-swatch)),
+		repeating-conic-gradient(#e2e4e7 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+	border: 1px solid var(--re-border-strong);
+	border-radius: var(--re-radius);
+	box-shadow: inset 0 0 0 2px #fff;
+
+	// The picker opens on a click, unseen: the swatch shows the color, any CSS color too
+	input[type="color"] {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		padding: 0;
+		cursor: pointer;
+		opacity: 0;
+		border: 0;
+	}
+
+	.is-empty > & {
+		background: linear-gradient(to top right, transparent calc(50% - 1px), var(--re-danger) 50%, transparent calc(50% + 1px)) #fff;
+	}
+}
+
 .remaily-editor .remaily-input {
 	@include text-input;
 	width: 100%;
@@ -1989,7 +2125,8 @@
 
 .remaily-mail__tags {
 	position: sticky;
-	top: 54px;
+	// Under the editor's sticky tabs
+	top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--remaily-head-bar, 0px) + 22px);
 	padding: 20px;
 	margin-top: 22px;
 	background: #fff;
@@ -2576,6 +2713,19 @@
 	overflow: clip;
 }
 
+// The Preview as wide as a tablet or a phone (the style controls' device)
+.remaily-visual.is-tablet,
+.remaily-visual.is-mobile {
+	justify-self: center;
+	inline-size: 768px;
+	max-inline-size: 100%;
+	transition: inline-size .2s;
+}
+
+.remaily-visual.is-mobile {
+	inline-size: 375px;
+}
+
 // Preview: a large popup, the frame filling it
 .remaily-dialog.is-preview .remaily-dialog__box {
 	grid-template-rows: auto minmax(0, 1fr);
@@ -3077,7 +3227,7 @@
 	opacity: .65;
 }
 
-// A tab drawn from a Controls tree (tree.js): sections in the panel, rows side by side, notices
+// A tab drawn from a Controls tree (tree.js): sections in the panel (a style's: a panel each), rows side by side, notices
 .remaily-tree__section {
 	display: flex;
 	flex-direction: column;
@@ -3100,6 +3250,463 @@
 	@container workspace (max-width: 600px) {
 		grid-template-columns: minmax(0, 1fr);
 	}
+}
+
+// Tabs inside a tab (Normal, Hover): a segmented switch, then the tab's controls
+.remaily-tree__tabs {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.remaily-tree__tablist {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	background: var(--re-bg, #f0f0f1);
+	border-radius: var(--re-radius);
+
+	button {
+		flex: 1;
+		min-height: 34px;
+		padding: 0 12px;
+		font: inherit;
+		font-weight: var(--re-semibold);
+		color: var(--re-muted);
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: calc(var(--re-radius) - 2px);
+
+		&.is-active {
+			color: var(--re-text);
+			background: #fff;
+			box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--re-accent);
+			outline-offset: -2px;
+		}
+	}
+}
+
+.remaily-tree__tabpanel {
+	display: flex;
+	flex-direction: column;
+	gap: inherit;
+}
+
+// An image of the Media Library (controls.js ImageInput): a wide drop of dashes to choose one, then the image on a
+// checker with Replace and Remove over its corner
+.remaily-image {
+	position: relative;
+}
+
+.remaily-image__drop {
+	display: grid;
+	place-items: center;
+	inline-size: 100%;
+	block-size: 140px;
+	padding: 0;
+	overflow: hidden;
+	font: inherit;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: var(--re-bg);
+	border: 1px dashed var(--re-border-strong);
+	border-radius: var(--re-radius);
+	transition: border-color .2s, color .2s, background-color .2s;
+
+	&:hover:not(:disabled),
+	&:focus-visible {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+		border-color: var(--re-accent);
+		outline: none;
+	}
+
+	.has-image > & {
+		background: repeating-conic-gradient(#f0f0f1 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+		border-style: solid;
+		border-color: var(--re-border);
+	}
+
+	img {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: contain;
+	}
+}
+
+.remaily-image__empty {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+
+	svg {
+		width: 16px;
+		height: 16px;
+	}
+}
+
+// Over the image's corner, shown on hover and focus
+.remaily-image__actions {
+	position: absolute;
+	inset-block-start: 8px;
+	inset-inline-end: 8px;
+	display: flex;
+	gap: 4px;
+	opacity: 0;
+	transition: opacity .15s;
+
+	.remaily-image:is(:hover, :focus-within) & {
+		opacity: 1;
+	}
+}
+
+.remaily-image__action {
+	display: grid;
+	place-items: center;
+	inline-size: 30px;
+	block-size: 30px;
+	padding: 0;
+	color: var(--re-text);
+	cursor: pointer;
+	background: #fff;
+	border: 1px solid var(--re-border);
+	border-radius: var(--re-radius);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+
+	svg {
+		width: 15px;
+		height: 15px;
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: var(--re-accent);
+		border-color: var(--re-accent);
+		outline: none;
+	}
+
+	&.is-danger:hover,
+	&.is-danger:focus-visible {
+		color: var(--re-danger);
+		border-color: var(--re-danger);
+	}
+}
+
+// Devices of a responsive control (style-controls.js): after its label, the chosen one in the accent
+.remaily-devices {
+	display: inline-flex;
+	gap: 2px;
+	// Taller than the label: the row keeps its height, as every other control's
+	margin-block: -2px;
+	margin-inline-start: 4px;
+
+	&.is-preview {
+		padding: 3px;
+		margin: 0 12px 0 auto;
+		background: var(--re-bg);
+		border-radius: var(--re-radius);
+	}
+}
+
+.remaily-devices__item {
+	display: grid;
+	place-items: center;
+	inline-size: 22px;
+	block-size: 22px;
+	padding: 0;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	transition: color .15s, background-color .15s;
+
+	.dashicons {
+		inline-size: 15px;
+		block-size: 15px;
+		font-size: 15px;
+	}
+
+	&:hover {
+		color: var(--re-text);
+	}
+
+	&.is-active {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--re-accent);
+		outline-offset: 1px;
+	}
+
+	.is-preview > & {
+		inline-size: 32px;
+		block-size: 28px;
+
+		.dashicons {
+			inline-size: 18px;
+			block-size: 18px;
+			font-size: 18px;
+		}
+
+		&.is-active {
+			color: var(--re-text);
+			background: #fff;
+			box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+		}
+	}
+}
+
+// A range, then its number and unit in one box
+.remaily-slider {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 120px;
+	gap: 16px;
+	align-items: center;
+}
+
+.remaily-slider__range {
+	inline-size: 100%;
+	block-size: 4px;
+	margin: 0;
+	appearance: none;
+	cursor: pointer;
+	background: linear-gradient(var(--re-accent), var(--re-accent)) 0 0 / var(--remaily-fill, 0) 100% no-repeat, var(--re-border);
+	border-radius: 2px;
+
+	.is-empty > & {
+		background: var(--re-border);
+	}
+
+	&::-webkit-slider-thumb {
+		inline-size: 16px;
+		block-size: 16px;
+		appearance: none;
+		background: #fff;
+		border: 2px solid var(--re-accent);
+		border-radius: 50%;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+		transition: transform .15s;
+	}
+
+	&::-moz-range-thumb {
+		inline-size: 12px;
+		block-size: 12px;
+		background: #fff;
+		border: 2px solid var(--re-accent);
+		border-radius: 50%;
+	}
+
+	.is-empty > &::-webkit-slider-thumb {
+		border-color: var(--re-border-strong);
+	}
+
+	&:hover::-webkit-slider-thumb {
+		transform: scale(1.15);
+	}
+
+	&:focus-visible {
+		outline: none;
+
+		&::-webkit-slider-thumb {
+			box-shadow: 0 0 0 3px rgb(56 88 233 / 20%);
+		}
+	}
+}
+
+.remaily-slider__box input[type="number"],
+.remaily-dims input[type="number"] {
+	appearance: textfield;
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+}
+
+// Four sides, the link between them, the unit: one row, each side's name under its box
+.remaily-dims {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr)) 40px auto;
+	gap: 6px;
+	align-items: start;
+}
+
+.remaily-dims__side {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	text-align: center;
+
+	.remaily-input {
+		padding-inline: 8px;
+		text-align: center;
+	}
+
+	span {
+		overflow: hidden;
+		font-size: 11px;
+		color: var(--re-muted);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.remaily-dims__link {
+	display: grid;
+	place-items: center;
+	block-size: 40px;
+	padding: 0;
+	color: var(--re-muted);
+	cursor: pointer;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: var(--re-radius);
+	transition: color .2s, border-color .2s, background-color .2s;
+
+	&:hover {
+		color: var(--re-text);
+		border-color: #8c8f94;
+	}
+
+	&.is-active {
+		color: var(--re-accent);
+		background: var(--re-accent-soft);
+		border-color: var(--re-accent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--re-accent);
+		outline-offset: 1px;
+	}
+}
+
+.remaily-editor .remaily-dims__unit {
+	block-size: 40px;
+
+	.remaily-number__unit {
+		color: var(--re-text);
+		background-size: 0;
+	}
+}
+
+// Buttons of icons, one chosen (choose)
+.remaily-choose {
+	display: inline-flex;
+	justify-self: start;
+	padding: 3px;
+	background: var(--re-bg);
+	border-radius: var(--re-radius);
+}
+
+.remaily-choose__item {
+	display: grid;
+	place-items: center;
+	min-inline-size: 40px;
+	block-size: 34px;
+	padding: 0 10px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: var(--re-medium);
+	color: var(--re-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: calc(var(--re-radius) - 2px);
+	transition: color .15s, background-color .15s, box-shadow .15s;
+
+	&:hover {
+		color: var(--re-text);
+	}
+
+	&[aria-checked="true"] {
+		color: var(--re-accent);
+		background: #fff;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--re-accent);
+		outline-offset: -2px;
+	}
+}
+
+// A group (typography, border…): a line with what it holds and Edit, its controls in a box under it
+.remaily-group-control {
+	display: grid;
+	gap: 10px;
+}
+
+.remaily-group-control__toggle {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	inline-size: 100%;
+	min-block-size: 40px;
+	padding: 0 12px;
+	font: inherit;
+	font-size: 14px;
+	color: var(--re-text);
+	text-align: start;
+	cursor: pointer;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: var(--re-radius);
+	transition: border-color .2s, box-shadow .2s;
+
+	svg {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		color: var(--re-muted);
+	}
+
+	&:hover {
+		border-color: #8c8f94;
+
+		svg {
+			color: var(--re-accent);
+		}
+	}
+
+	&:focus-visible {
+		border-color: #1d2327;
+		outline: none;
+		box-shadow: 0 0 0 3px rgb(56 88 233 / 14%);
+	}
+
+	.is-open & {
+		border-color: var(--re-accent);
+	}
+}
+
+.remaily-group-control__summary {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	&.is-empty {
+		color: var(--re-muted);
+	}
+}
+
+.remaily-group-control__body {
+	display: grid;
+	gap: 16px;
+	padding: 18px;
+	background: var(--re-bg);
+	border-radius: var(--re-radius);
 }
 
 .remaily-tree__divider {

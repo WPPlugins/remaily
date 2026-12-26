@@ -2,6 +2,8 @@
 
 namespace VLT\Remaily\Front;
 
+use VLT\Remaily\Addons\Addons;
+use VLT\Remaily\Core\Controls;
 use VLT\Remaily\Forms\Form;
 
 if ( !defined( 'ABSPATH' ) ) {
@@ -42,7 +44,7 @@ class FormCode {
 
 		$done[ $hash ] = true;
 		$scope         = '.remaily-' . $hash;
-		$css           = trim( implode( "\n", array_merge( $styles, [ (string) preg_replace( '/\bselector\b/', $scope, (string) ( $form->config()['settings']['css'] ?? '' ) ) ] ) ) );
+		$css           = trim( implode( "\n", array_merge( $styles, [ self::tabs_css( $form, $scope ), (string) preg_replace( '/\bselector\b/', $scope, (string) ( $form->config()['settings']['css'] ?? '' ) ) ] ) ) );
 		$js            = trim( (string) ( $form->config()['settings']['js'] ?? '' ) );
 
 		if ( '' !== $css ) {
@@ -65,5 +67,26 @@ class FormCode {
 				)
 			);
 		}
+	}
+
+	/**
+	 * The CSS of the editor's tabs drawn from Controls (Style, an add-on's), from the selectors of their controls
+	 *
+	 * @param Form   $form  Form
+	 * @param string $scope The form's wrapper
+	 *
+	 * @return string
+	 */
+	private static function tabs_css( Form $form, $scope ) {
+		$css = '';
+
+		// Only what the form's style has: a tab or control of another style prints nothing
+		foreach ( Addons::form_tabs_for( $form->style() ) as $id => $tab ) {
+			// The form's class four times: what a control sets wins over the form style's own rules (up to five classes)
+			// and a theme's .remaily ones, which load later
+			$css .= Controls::css( $tab['fields'], Addons::tab_values( $form->config(), $id ), '.remaily' . str_repeat( $scope, 4 ) );
+		}
+
+		return $css;
 	}
 }

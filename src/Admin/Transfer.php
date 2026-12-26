@@ -187,8 +187,69 @@ class Transfer {
 	 */
 	private static function portable( array $config ) {
 		$config['addons'] = (object) array_intersect_key( (array) ( $config['addons'] ?? [] ), Addons::form_tabs() );
+		// The images' files: the other site's Config::save() finds its copies by them
+		$config['media'] = (object) Addons::media( $config );
 
 		return $config;
+	}
+
+	/**
+	 * The values of tabs this site doesn't have yet (a theme's Style tab before the theme is on), kept as they came:
+	 * cleaned and printed once their controls are there
+	 *
+	 * @param int   $id     Form
+	 * @param array $config Settings of the file
+	 */
+	private static function keep_unknown( $id, array $config ) {
+		$tabs   = Addons::form_tabs();
+		$stored = json_decode( (string) get_post_meta( $id, Config::META, true ), true );
+
+		if ( !is_array( $stored ) ) {
+			return;
+		}
+
+		$changed = false;
+
+		foreach ( (array) ( $config['addons'] ?? [] ) as $tab => $values ) {
+			if ( !isset( $tabs[ $tab ] ) && empty( $stored['addons'][ $tab ] ) && is_array( $values ) ) {
+				$stored['addons'][ $tab ] = self::plain( $values );
+				$changed                  = true;
+			}
+		}
+
+		if ( !isset( $tabs[ Addons::STYLE ] ) && empty( $stored['style'] ) && !empty( $config['style'] ) && is_array( $config['style'] ) ) {
+			$stored['style'] = self::plain( $config['style'] );
+			$changed         = true;
+		}
+
+		if ( $changed ) {
+			update_post_meta( $id, Config::META, wp_slash( wp_json_encode( $stored ) ) );
+		}
+	}
+
+	/**
+	 * Values of no known shape, only text, numbers and lists of them
+	 *
+	 * @param array $values Values
+	 *
+	 * @return array
+	 */
+	private static function plain( array $values ) {
+		$clean = [];
+
+		foreach ( $values as $key => $value ) {
+			$key = sanitize_key( (string) $key );
+
+			if ( is_array( $value ) ) {
+				$clean[ $key ] = self::plain( $value );
+			} elseif ( is_int( $value ) || is_float( $value ) || is_bool( $value ) ) {
+				$clean[ $key ] = $value;
+			} elseif ( is_scalar( $value ) ) {
+				$clean[ $key ] = sanitize_text_field( (string) $value );
+			}
+		}
+
+		return $clean;
 	}
 
 	/**
@@ -272,8 +333,11 @@ class Transfer {
 				continue;
 			}
 
-			// Defaults this site has and the file doesn't keep their values
-			Config::save( $id, Config::merge( Config::defaults(), $item['config'] ) );
+			// Defaults this site has and the file doesn't keep their values (config['media'] swaps the images)
+			$config = $item['config'];
+
+			Config::save( $id, Config::merge( Config::defaults(), $config ) );
+			self::keep_unknown( $id, $config );
 			Form::forget( $id );
 
 			if ( $hash && !$existing ) {

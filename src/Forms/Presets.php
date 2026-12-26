@@ -129,7 +129,7 @@ class Presets {
 			// The shape the editor keeps a form's config in, as Config::get() gives it
 			$config = Config::merge( Config::defaults(), Config::upgrade( Config::sanitize( $preset['config'] ) ) );
 
-			foreach ( [ 'fields', 'groups', 'messages', 'addons' ] as $key ) {
+			foreach ( [ 'fields', 'groups', 'messages', 'addons', 'style' ] as $key ) {
 				$config[ $key ] = (object) $config[ $key ];
 			}
 

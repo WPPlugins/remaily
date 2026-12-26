@@ -6,12 +6,143 @@
 import apiFetch from '@wordpress/api-fetch';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Field, NumberInput, Radios, Suggest, Text, Textarea, Toggle, asRadios } from './controls.js';
+import { ColorInput, Field, FieldExtra, ImageInput, NumberInput, Radios, Suggest, Text, Textarea, Toggle, asRadios } from './controls.js';
+import { ChooseInput, DeviceSwitch, DimensionsInput, SliderInput, UnitSelect, splitLength, useDevice } from './style-controls.js';
+import { Icon } from './icons.js';
 import { matches, pick, put } from './conditions.js';
 import Action from './parts/action.js';
 import Message from './parts/message.js';
 
 let uid = 0;
+
+// A style's tab (its controls have selectors): each section a panel, as on Advanced
+const hasSelectors = (fields) => Object.values(fields || {}).some((node) => node.selectors || node.selector || hasSelectors(node.fields));
+
+const GROUPS = ['typography', 'border', 'box-shadow', 'background'];
+
+/**
+ * A tree as a form of a style has it (Controls::for_style()): nodes of other styles left out, emptied containers too
+ */
+export const forStyle = (fields, style) =>
+	Object.fromEntries(
+		Object.entries(fields || {})
+			.filter(([, node]) => !node.styles || node.styles.map(String).includes(String(style)))
+			.map(([key, node]) => [key, node.fields ? { ...node, fields: forStyle(node.fields, style) } : node])
+			.filter(([, node]) => !node.fields || Object.keys(node.fields).length)
+	);
+
+/**
+ * Whether a tab of a tree has anything for a form of this style
+ */
+export const tabShows = (tab, style) => (!tab.styles || tab.styles.map(String).includes(String(style))) && Object.keys(forStyle(tab.fields, style)).length > 0;
+
+// A control on a tablet or phone: no default of its own, the wider screen's value as its hint
+const onDevice = (node, suffix, wider) =>
+	suffix ? { ...node, default: undefined, placeholder: wider && 'object' !== typeof wider ? String(wider) : node.placeholder, inherit: wider } : node;
+
+// A responsive control has the devices after its label; others none (not those of the control around them)
+const Responsive = ({ node, children }) => <FieldExtra.Provider value={node.responsive ? <DeviceSwitch /> : null}>{children}</FieldExtra.Provider>;
+
+// A CSS length: the number with its ruler, the unit at the end of the box (as in Forma); a value it can't split
+// (auto, calc()) stays as text
+const UnitInput = ({ node, value, onChange }) => {
+	const units = node.units?.length ? node.units : ['px'];
+	const parts = splitLength(value);
+	const [unit, setUnit] = useState(parts && units.includes(parts.unit) ? parts.unit : units[0]);
+	const reset = undefined === node.default || String(value ?? '') === String(node.default) ? undefined : () => onChange(node.default);
+
+	if (!parts) {
+		return <Text label={node.label} help={node.help} initial={node.default ?? ''} value={value} onChange={onChange} />;
+	}
+
+	return (
+		<NumberInput
+			label={node.label}
+			help={node.help}
+			min={node.min ?? -Infinity}
+			max={node.max}
+			step={node.step ?? 1}
+			placeholder={splitLength(node.default || node.placeholder)?.number ?? ''}
+			value={parts.number}
+			onChange={(next) => onChange('' === next ? '' : next + unit)}
+			onReset={reset}
+			suffix={
+				<UnitSelect
+					units={units}
+					unit={unit}
+					onChange={(next) => {
+						setUnit(next);
+						'' !== parts.number && onChange(parts.number + next);
+					}}
+				/>
+			}
+		/>
+	);
+};
+
+// A short line of what a group holds: its first few values set
+const summary = (parts, value) =>
+	Object.entries(parts)
+		.map(([key, part]) => {
+			const one = value[key];
+
+			if ('choose' === part.type || 'select' === part.type) {
+				// The empty option (Default, Outside) says nothing set
+				return '' === String(one ?? '') ? '' : (part.options || []).find((option) => option.value === String(one))?.label;
+			}
+
+			return 'string' === typeof one || 'number' === typeof one ? String(one) : '';
+		})
+		.filter(Boolean)
+		.slice(0, 3)
+		.join(' · ');
+
+/**
+ * A group (typography, border, box-shadow, background): a line with what it holds, its controls below on Edit
+ */
+const GroupControl = ({ node, value, onChange }) => {
+	const [open, setOpen] = useState(false);
+	const [device] = useDevice();
+	const saved = value && 'object' === typeof value && !Array.isArray(value) ? value : {};
+	const parts = node.parts || {};
+	const set = (key, next) => {
+		const all = { ...saved, [key]: next };
+
+		if ('' === next || null === next || (Array.isArray(next) && !next.length)) {
+			delete all[key];
+		}
+
+		onChange(Object.keys(all).length ? all : []);
+	};
+
+	return (
+		<div className={`remaily-group-control${open ? ' is-open' : ''}`}>
+			<Field label={node.label} help={node.help} onReset={Object.keys(saved).length ? () => onChange([]) : undefined}>
+				<button type="button" className="remaily-group-control__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+					<span className={`remaily-group-control__summary${Object.keys(saved).length ? '' : ' is-empty'}`}>{summary(parts, saved) || __( 'Default', 'remaily' )}</span>
+					<Icon name={open ? 'close' : 'pencil'} />
+				</button>
+			</Field>
+			{open && (
+				<div className="remaily-group-control__body">
+					{Object.entries(parts).map(([key, part]) => {
+						if (part.when && !part.when.includes(String(saved.kind ?? ''))) {
+							return null;
+						}
+
+						const suffix = part.responsive && device ? `_${device}` : '';
+
+						return (
+							<Responsive key={key + suffix} node={part}>
+								<Control node={onDevice(part, suffix, saved[key])} value={saved[key + suffix]} onChange={(next) => set(key + suffix, next)} />
+							</Responsive>
+						);
+					})}
+				</div>
+			)}
+		</div>
+	);
+};
 
 // One request per route for the whole editor
 const routes = {};
@@ -49,7 +180,6 @@ const Select = ({ node, value, onChange, fields }) => {
 	// A saved value the list doesn't have yet (still loading, or gone) stays shown
 	const list = '' !== String(value ?? '') && !options.some((o) => o.value === String(value)) ? [...options, { value: String(value), label: String(value) }] : options;
 
-	// A few short options of its own, none from a source: radios
 	if (!node.source && asRadios(list, node.as)) {
 		return <Radios label={node.label} help={node.help} inline={node.inline} value={value} options={list} onChange={onChange} />;
 	}
@@ -135,6 +265,23 @@ const MapControl = ({ node, value, onChange, fields }) => {
 	);
 };
 
+const Suggested = ({ node, value, onChange }) => {
+	const [id] = useState(() => `remaily-tree-${++uid}`);
+
+	return (
+		<>
+			<Text label={node.label} help={node.help} placeholder={node.placeholder} list={id} value={value} onChange={onChange} />
+			<datalist id={id}>
+				{node.suggest.map((item) => (
+					<option key={item.value} value={item.value}>
+						{item.label}
+					</option>
+				))}
+			</datalist>
+		</>
+	);
+};
+
 const Control = ({ node, value, onChange, fields }) => {
 	switch (node.type) {
 		case 'toggle':
@@ -160,14 +307,78 @@ const Control = ({ node, value, onChange, fields }) => {
 		case 'number':
 			return <NumberInput label={node.label} help={node.help} min={node.min} step={node.step} value={value} onChange={onChange} />;
 
+		// A style's controls go back to their default (empty: the theme's) with Reset
+		case 'color':
+			return <ColorInput label={node.label} help={node.help} placeholder={node.placeholder ?? node.default} initial={node.default ?? ''} value={value} onChange={onChange} />;
+
+		case 'image':
+			return <ImageInput label={node.label} help={node.help} value={value} onChange={onChange} />;
+
+		case 'unit':
+			return <UnitInput node={node} value={value} onChange={onChange} />;
+
+		case 'slider':
+			return (
+				<SliderInput
+					node={node}
+					value={value}
+					onChange={onChange}
+					onReset={'' === String(value ?? '') || String(value) === String(node.default ?? '') ? undefined : () => onChange(node.default ?? '')}
+				/>
+			);
+
+		case 'dimensions':
+			return <DimensionsInput node={node} value={value} onChange={onChange} />;
+
+		case 'choose':
+			return <ChooseInput node={node} value={value} onChange={onChange} />;
+
+		case 'typography':
+		case 'border':
+		case 'box-shadow':
+		case 'background':
+			return <GroupControl node={node} value={value} onChange={onChange} />;
+
 		default:
-			// text, slug, unit, color, secret
+			// text, slug, secret; suggest: values offered as it's typed (the theme's fonts)
+			if (node.suggest?.length) {
+				return <Suggested node={node} value={value} onChange={onChange} />;
+			}
+
 			return <Text label={node.label} help={node.help} placeholder={node.placeholder} type={node.input || 'text'} value={value} onChange={onChange} />;
 	}
 };
 
-const Nodes = ({ fields, level, top, onChange, form }) =>
-	Object.entries(fields || {}).map(([key, node]) => {
+// Tabs: one tab's controls at a time (Normal, Hover); a tab has no level of its own
+const Tabs = ({ node, level, top, onChange, form }) => {
+	const tabs = Object.entries(node.fields || {}).filter(([, tab]) => 'tab' === tab.type && !(tab.condition && !matches(tab.condition, top)));
+	const [active, setActive] = useState(tabs[0]?.[0]);
+	const [key, tab] = tabs.find(([k]) => k === active) || tabs[0] || [];
+
+	if (!tab) {
+		return null;
+	}
+
+	return (
+		<div className="remaily-tree__tabs">
+			<div className="remaily-tree__tablist" role="tablist">
+				{tabs.map(([k, t]) => (
+					<button key={k} type="button" role="tab" aria-selected={k === key} className={k === key ? 'is-active' : ''} onClick={() => setActive(k)}>
+						{t.title || k}
+					</button>
+				))}
+			</div>
+			<div className="remaily-tree__tabpanel" role="tabpanel">
+				<Nodes fields={tab.fields} level={level} top={top} onChange={onChange} form={form} />
+			</div>
+		</div>
+	);
+};
+
+const Nodes = ({ fields, level, top, onChange, form }) => {
+	const [device] = useDevice();
+
+	return Object.entries(fields || {}).map(([key, node]) => {
 		if (node.condition && !matches(node.condition, top)) {
 			return null;
 		}
@@ -189,6 +400,9 @@ const Nodes = ({ fields, level, top, onChange, form }) =>
 					</div>
 				);
 
+			case 'tabs':
+				return <Tabs key={key} node={node} level={level} top={top} onChange={onChange} form={form} />;
+
 			case 'divider':
 				return <hr key={key} className="remaily-tree__divider" />;
 
@@ -200,24 +414,75 @@ const Nodes = ({ fields, level, top, onChange, form }) =>
 				return <Action key={key} node={node} />;
 
 			default: {
-				const path = [...level, key];
+				// A responsive control shows the device's value: key, key_tablet, key_mobile
+				const suffix = node.responsive && device ? `_${device}` : '';
+				const path = [...level, key + suffix];
 
-				return <Control key={key} node={node} value={pick(top, path.join('.'))} onChange={(value) => onChange(put(top, path, value))} fields={form} />;
+				return (
+					<Responsive key={key + suffix} node={node}>
+						<Control node={onDevice(node, suffix, pick(top, [...level, key].join('.')))} value={pick(top, path.join('.'))} onChange={(value) => onChange(put(top, path, value))} fields={form} />
+					</Responsive>
+				);
 			}
 		}
 	});
+};
 
 /**
  * The tab: its title with the add-on's icon, then the tree (AddonTab gives values and setAll)
  */
-const TreeTab = ({ tab, config, values, setAll }) => (
-	<section className="remaily-panel remaily-tree">
-		<h2 className="remaily-panel__title has-logo">
-			{tab.icon && <span className="remaily-panel__logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tab.icon }} />}
-			{tab.label}
-		</h2>
-		<Nodes fields={tab.fields} level={[]} top={values || {}} onChange={setAll} form={config.fields} />
-	</section>
-);
+const TreeTab = ({ tab: all, config, values, setAll }) => {
+	const top = values || {};
+	// What the form's style has (Advanced → Form style)
+	const tab = { ...all, fields: forStyle(all.fields, config.settings?.style || 'default') };
+	const props = { top, onChange: setAll, form: config.fields };
+
+	if (!hasSelectors(tab.fields)) {
+		return (
+			<section className="remaily-panel remaily-tree">
+				<h2 className="remaily-panel__title has-logo">
+					{tab.icon && <span className="remaily-panel__logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tab.icon }} />}
+					{tab.label}
+				</h2>
+				<Nodes fields={tab.fields} level={[]} {...props} />
+			</section>
+		);
+	}
+
+	// A style's tab: each titled section of the top its own panel, what sits between them in one
+	const panels = [];
+
+	Object.entries(tab.fields || {}).forEach(([key, node]) => {
+		const last = panels[panels.length - 1];
+
+		if ('section' === node.type && node.title) {
+			panels.push({ key, node });
+		} else if (last && !last.node) {
+			last.fields[key] = node;
+		} else {
+			panels.push({ key, fields: { [key]: node } });
+		}
+	});
+
+	return (
+		<>
+			{panels.map(({ key, node, fields }) =>
+				node ? (
+					!(node.condition && !matches(node.condition, top)) && (
+						<section key={key} className="remaily-panel remaily-tree">
+							<h2 className="remaily-panel__title">{node.title}</h2>
+							{node.description && <p className="remaily-panel__intro" dangerouslySetInnerHTML={{ __html: node.description }} />}
+							<Nodes fields={node.fields} level={false !== node.nested ? [key] : []} {...props} />
+						</section>
+					)
+				) : (
+					<section key={key} className="remaily-panel remaily-tree">
+						<Nodes fields={fields} level={[]} {...props} />
+					</section>
+				)
+			)}
+		</>
+	);
+};
 
 export default TreeTab;

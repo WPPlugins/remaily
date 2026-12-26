@@ -7,10 +7,30 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon } from './icons.js';
 import Loader from './loader.js';
+import { DeviceSwitch, useDevice } from './style-controls.js';
 import data, { prune } from './state.js';
+
+// Keys pressed in the frame don't reach the editor: shortcuts and Escape are passed on to it
+const forwardKeys = (win) => {
+	try {
+		win.document.addEventListener('keydown', (e) => {
+			if ('Escape' === e.key || e.ctrlKey || e.altKey || e.metaKey) {
+				const copy = new KeyboardEvent('keydown', { key: e.key, code: e.code, keyCode: e.keyCode, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
+
+				if (!document.dispatchEvent(copy)) {
+					e.preventDefault();
+				}
+			}
+		});
+	} catch {
+		// Another origin: its keys stay there
+	}
+};
 
 const Visual = ({ doc, selected, onSelect, active = true }) => {
 	const frame = useRef(null);
+	// The device of the style controls: the frame as wide as a tablet or a phone
+	const [device] = useDevice();
 	const post = useRef(null);
 	// What the frame shows (or is loading): the same form again needs no request
 	const shown = useRef('');
@@ -54,7 +74,7 @@ const Visual = ({ doc, selected, onSelect, active = true }) => {
 	useEffect(mark, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	return (
-		<div className={`remaily-visual${loading ? ' is-loading' : ''}${loading === 'first' ? ' is-first' : ''}`}>
+		<div className={`remaily-visual${loading ? ' is-loading' : ''}${loading === 'first' ? ' is-first' : ''}${device ? ` is-${device}` : ''}`}>
 			<iframe
 				ref={frame}
 				name="remaily-visual-frame"
@@ -64,6 +84,7 @@ const Visual = ({ doc, selected, onSelect, active = true }) => {
 					// The empty frame loads once before the form is posted to it
 					if (frame.current?.contentWindow?.location.href !== 'about:blank') {
 						setLoading(false);
+						forwardKeys(frame.current.contentWindow);
 					}
 
 					mark();
@@ -115,6 +136,7 @@ export const Preview = ({ open = true, doc, selected, onSelect, onClose }) => {
 						{__( 'Preview', 'remaily' )}
 						<span>{__( 'With your theme\'s styles, before saving. Click a field to edit it.', 'remaily' )}</span>
 					</h2>
+					<DeviceSwitch className="is-preview" />
 					<button ref={close} type="button" className="remaily-dialog__close" onClick={onClose} aria-label={__( 'Close', 'remaily' )}>
 						<Icon name="close" />
 					</button>

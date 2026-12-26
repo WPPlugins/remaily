@@ -14,6 +14,23 @@ const KEYS = {
 };
 
 /**
+ * The shortcut, by the key's character or, in another layout (Russian, Greek…), by the key itself
+ *
+ * @param {KeyboardEvent} event    Key press
+ * @param {string}        modifier WordPress's modifier
+ * @param {string}        key      Latin letter or digit
+ */
+const pressed = (event, modifier, key) => {
+	if (isKeyboardEvent[modifier](event, key)) {
+		return true;
+	}
+
+	const latin = /^(Key|Digit)(.)$/.exec(event.code || '')?.[2];
+
+	return !!latin && isKeyboardEvent[modifier]({ altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, key: latin, keyCode: latin.toUpperCase().charCodeAt(0) }, key);
+};
+
+/**
  * Calls run( action ) on its shortcut, run( 'tab', index ) on Ctrl+Alt+1…9; Escape goes back to the field list, Delete
  * (⌫ on a Mac) deletes the selected field. Those two only while no text is being typed
  *
@@ -27,8 +44,8 @@ export function useShortcuts(run) {
 				return;
 			}
 
-			const action = Object.keys(KEYS).find((name) => isKeyboardEvent[KEYS[name][0]](event, KEYS[name][1]));
-			const tab = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((n) => isKeyboardEvent.access(event, String(n)));
+			const action = Object.keys(KEYS).find((name) => pressed(event, ...KEYS[name]));
+			const tab = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((n) => pressed(event, 'access', String(n)));
 
 			if (action) {
 				event.preventDefault();

@@ -2,7 +2,7 @@
  * The editor's header: the form's title and note (click to change them), the shortcode with its copy button, Save, the
  * tabs and Preview
  */
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button } from '../controls.js';
 import { Icon } from '../icons.js';
@@ -27,6 +27,36 @@ const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, 
 	const [editing, setEditing] = useState('');
 	// The shortcode just copied: a tick on its button for a moment
 	const [copied, setCopied] = useState(false);
+	// Sticky: the title part scrolls away, the tabs and Preview stay at the top of the window
+	const head = useRef(null);
+	const nav = useRef(null);
+	const [stuck, setStuck] = useState(false);
+
+	useEffect(() => {
+		const root = head.current?.closest('.remaily-editor') || document.documentElement;
+		// How far the header goes up before it sticks, and the height of what stays (for the Mail tab's tags)
+		const measure = () => {
+			// The header's border and the tabs' top line go up with the title part: no grey line under the admin bar
+			root.style.setProperty('--remaily-head-offset', `${head.current.clientTop + nav.current.offsetTop + nav.current.clientTop}px`);
+			root.style.setProperty('--remaily-head-bar', `${nav.current.offsetHeight - nav.current.clientTop}px`);
+		};
+		const scroll = () => {
+			const top = parseFloat(getComputedStyle(head.current).top) || 0;
+
+			setStuck(head.current.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0);
+		};
+		const observer = new ResizeObserver(measure);
+
+		observer.observe(head.current);
+		measure();
+		scroll();
+		window.addEventListener('scroll', scroll, { passive: true });
+
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('scroll', scroll);
+		};
+	}, []);
 	const copy = () =>
 		onCopy().then(() => {
 			setCopied(true);
@@ -46,7 +76,7 @@ const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, 
 	);
 
 	return (
-		<header className="remaily-card remaily-head">
+		<header ref={head} className={`remaily-card remaily-head${stuck ? ' is-stuck' : ''}`}>
 			<div className="remaily-head__brand">
 				<span className="remaily-logo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: data.logo || '' }} />
 				<div className="remaily-head__titles">
@@ -84,7 +114,7 @@ const Header = ({ doc, setDoc, status, tabs, tab, onTab, warn, changed, onCopy, 
 				</span>
 				{children}
 			</div>
-			<nav className="remaily-head__tabs" role="tablist">
+			<nav ref={nav} className="remaily-head__tabs" role="tablist">
 				{tabs.map(([id, label]) => (
 					<button key={id} type="button" role="tab" aria-selected={tab === id} className={`remaily-tab${tab === id ? ' is-active' : ''}`} onClick={() => onTab(id)}>
 						{warn[id] && (

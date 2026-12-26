@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional fields, stripe, paypal
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,15 @@ In assets/src/editor, shipped with the plugin and bundled with @wordpress/script
 12. Add-ons: what you can add, such as a calculator, bookings into Google Calendar or Google Sheets.
 
 == Changelog ==
+
+= 1.0.7 =
+* New: Themes and plugins can add a Style tab that styles the form: colors, sizes, images, sections and tabs, with selectors as in Elementor.
+* New: Style controls for typography, border, box shadow, background, four-side sizes, sliders and icon buttons.
+* New: Responsive style values for desktop, tablet and phone, and a device switch in Preview.
+* New: Style settings can belong to a form style, and show only when the form uses it.
+* Improved: The editor's tabs and Preview stay at the top of the window while you scroll.
+* Improved: Style values are saved with the form apart from add-on settings; import keeps the values of tabs a site doesn't have yet, and finds images by file.
+* Fix: Keyboard shortcuts work in any keyboard layout and while the focus is in Preview, and the Preview shortcut closes it again.
 
 = 1.0.6 =
 * New: Duplicate field button in the field's settings.

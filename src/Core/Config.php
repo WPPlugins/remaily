@@ -67,6 +67,8 @@ class Config {
 			],
 			// The values of the editor's tabs of add-ons: [ tab => values ] (Addons\Addons::form_tabs())
 			'addons'   => Addons::form_defaults(),
+			// The values of the Style tab (remaily_style_controls), printed as the form's CSS
+			'style'    => Addons::style_defaults(),
 		];
 
 		return (array) apply_filters( 'remaily_config_defaults', $defaults );
@@ -128,11 +130,24 @@ class Config {
 			$config['settings']['js'] = self::get( $post_id )['settings']['js'];
 		}
 
+		// From another site (an import, pasted form code): its images by this site's copies; the list isn't kept
+		if ( !empty( $config['media'] ) ) {
+			$config = Addons::local_media( $config, (array) json_decode( (string) wp_json_encode( $config['media'] ), true ) );
+		}
+
 		$clean = self::sanitize( $config );
 
 		// Add-ons that are off or gone keep what was saved for them, and so do read-only ones (by their own word)
-		$stored = json_decode( (string) get_post_meta( $post_id, self::META, true ), true );
-		$stored = (array) ( self::upgrade( is_array( $stored ) ? $stored : [] )['addons'] ?? [] );
+		$saved  = json_decode( (string) get_post_meta( $post_id, self::META, true ), true );
+		$saved  = self::upgrade( is_array( $saved ) ? $saved : [] );
+		$stored = (array) ( $saved['addons'] ?? [] );
+
+		// No Style tab now (its theme switched off): what was set stays for when it's back
+		if ( !isset( Addons::form_tabs()[ Addons::STYLE ] ) && !empty( $saved['style'] ) ) {
+			$clean['style'] = $saved['style'];
+		}
+
+		$clean['style'] = (object) $clean['style'];
 
 		foreach ( $stored as $slug => $values ) {
 			if ( !isset( $clean['addons'][ $slug ] ) ) {
@@ -284,6 +299,7 @@ class Config {
 
 		// Cleaned by their tabs' trees; Config::save() keeps those of add-ons not running, or read-only
 		$clean['addons'] = Addons::form_sanitize( (array) $config['addons'] );
+		$clean['style']  = Addons::style_sanitize( $config['style'] ?? [] );
 
 		return (array) apply_filters( 'remaily_config_sanitize', $clean, $config );
 	}

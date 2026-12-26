@@ -16,7 +16,7 @@ import MailTab from './tabs/mail.js';
 import MessagesTab from './tabs/messages.js';
 import AdvancedTab from './tabs/advanced.js';
 import AddonTab from './addon-tab.js';
-import TreeTab from './tree.js';
+import TreeTab, { tabShows } from './tree.js';
 import Describe from './describe.js';
 import beautify from './beautify.js';
 import { Preview } from './visual.js';
@@ -117,9 +117,12 @@ const App = () => {
 
 	docRef.current = doc;
 
-	const extraTabs = useMemo(addonTabs, []);
+	const allTabs = useMemo(addonTabs, []);
+	// A tree's tab only while the form's style has something in it (Controls' styles)
+	const formStyle = doc.config.settings?.style || 'default';
+	const extraTabs = useMemo(() => allTabs.filter((t) => !t.tree || tabShows(t, formStyle)), [allTabs, formStyle]);
 	// An add-on's tab changes its own config.addons[slug]
-	const areas = useMemo(() => ({ ...AREAS, ...Object.fromEntries(extraTabs.filter((t) => t.addon || t.tree).map((t) => [t.id, (d) => [d.config.addons?.[t.tree ? t.id : t.addon]]])) }), [extraTabs]);
+	const areas = useMemo(() => ({ ...AREAS, ...Object.fromEntries(extraTabs.filter((t) => t.addon || t.tree).map((t) => [t.id, (d) => [t.tree && 'style' === t.id ? d.config.style : d.config.addons?.[t.tree ? t.id : t.addon]]])) }), [extraTabs]);
 	const changed = useMemo(() => Object.fromEntries(Object.entries(areas).map(([id, pick]) => [id, JSON.stringify(pick(doc)) !== JSON.stringify(pick(saved))])), [areas, doc, saved]);
 	// An add-on's settings live in the config too: any change there counts
 	const dirty = Object.values(changed).includes(true) || JSON.stringify(doc.config) !== JSON.stringify(saved.config);
@@ -203,7 +206,8 @@ const App = () => {
 			});
 			const next = { ...current, config: res.config };
 
-			setDoc((d) => (d === current ? next : d));
+			// Pasted code's image list did its work on the server: it isn't sent again
+			setDoc((d) => (d === current ? next : d.config.media ? { ...d, config: (({ media, ...rest }) => rest)(d.config) } : d));
 			setSaved(next);
 			setStatus(res.status);
 			setPresets([]);
@@ -365,7 +369,7 @@ const App = () => {
 		});
 
 	// Copy to another site (Advanced tab), read back by pasteCode() on the other site
-	const shareCode = useMemo(() => formCode(doc, extraTabs.map((tab) => tab.id)), [doc, extraTabs]);
+	const shareCode = useMemo(() => formCode(doc, allTabs.map((tab) => tab.id)), [doc, allTabs]);
 
 	const copyCode = () => {
 		if (!navigator.clipboard) {
@@ -527,7 +531,9 @@ const App = () => {
 		if ('save' === action && !saving) {
 			save(status);
 		} else if ('preview' === action) {
-			setPreviewing(true);
+			// The same keys close it again
+			setPreviewing(!previewing);
+			setPreviewed(true);
 		} else if ('describe' === action) {
 			setTab('form');
 			setDescribing(true);

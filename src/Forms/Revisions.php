@@ -201,7 +201,7 @@ class Revisions {
 				}
 			}
 
-			foreach ( [ 'groups' => __( 'Groups', 'remaily' ), 'mail' => __( 'Mail', 'remaily' ), 'mail_2' => __( 'Mail', 'remaily' ), 'messages' => __( 'Messages', 'remaily' ), 'settings' => __( 'Settings', 'remaily' ), 'addons' => __( 'Add-ons', 'remaily' ) ] as $key => $label ) {
+			foreach ( [ 'groups' => __( 'Groups', 'remaily' ), 'mail' => __( 'Mail', 'remaily' ), 'mail_2' => __( 'Mail', 'remaily' ), 'messages' => __( 'Messages', 'remaily' ), 'settings' => __( 'Settings', 'remaily' ), 'addons' => __( 'Add-ons', 'remaily' ), 'style' => __( 'Style', 'remaily' ) ] as $key => $label ) {
 				if ( wp_json_encode( $now['config'][ $key ] ?? null ) !== wp_json_encode( $before['config'][ $key ] ?? null ) && !in_array( $label, $changes, true ) ) {
 					$changes[] = $label;
 				}

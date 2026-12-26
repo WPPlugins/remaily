@@ -107,7 +107,7 @@ class Editor {
 
 		$config = $form->config();
 
-		foreach ( [ 'fields', 'groups', 'messages', 'addons' ] as $key ) {
+		foreach ( [ 'fields', 'groups', 'messages', 'addons', 'style' ] as $key ) {
 			$config[ $key ] = (object) $config[ $key ];
 		}
 
@@ -158,6 +158,8 @@ class Editor {
 			'addons'       => (object) Addons::editor_data(),
 			// Tabs drawn from Controls trees (remaily_form_tabs)
 			'formTabs'     => Addons::form_tabs_data(),
+			// Files of the images those tabs use, by ID: form code takes them to another site
+			'media'        => (object) Addons::media( $form->config() ),
 			'addonsUrl'    => AddonsPage::url(),
 			// Webhooks send messages off the site: administrators only (Config::save() keeps them for the others)
 			'canWebhooks'  => current_user_can( 'manage_options' ),

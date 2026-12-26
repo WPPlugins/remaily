@@ -164,6 +164,14 @@ class Admin {
 				Assets::enqueue( 'remaily-editor' );
 				Assets::data( 'remaily-editor', 'remailyEditor', Editor::script_data( $form ) );
 
+				// The Media Library, for an image control of a tab drawn from Controls (Style, an add-on's)
+				foreach ( \VLT\Remaily\Addons\Addons::form_tabs() as $tab ) {
+					if ( \VLT\Remaily\Core\Controls::has( $tab['fields'], 'image' ) ) {
+						wp_enqueue_media();
+						break;
+					}
+				}
+
 				/**
 				 * Add-ons' editor scripts (remaily.tabs, remaily.fieldControls, remaily.control): depend on 'remaily-editor'
 				 *

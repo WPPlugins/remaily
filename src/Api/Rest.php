@@ -151,7 +151,7 @@ class Rest {
 
 		$config = Config::get( $id );
 
-		foreach ( [ 'fields', 'groups', 'messages', 'addons' ] as $key ) {
+		foreach ( [ 'fields', 'groups', 'messages', 'addons', 'style' ] as $key ) {
 			$config[ $key ] = (object) $config[ $key ];
 		}
 

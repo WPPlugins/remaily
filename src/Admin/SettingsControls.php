@@ -77,6 +77,12 @@ class SettingsControls {
 
 			$flush();
 
+			// Tabs are a form tab's (the editor's): here one after the other, each tab a section with its title
+			if ( 'tabs' === $type || 'tab' === $type ) {
+				$node = [ 'type' => 'section', 'nested' => false, 'title' => 'tab' === $type ? (string) ( $node['title'] ?? '' ) : '' ] + $node;
+				$type = 'section';
+			}
+
 			if ( 'section' === $type || 'row' === $type ) {
 				$this->render_container( $key, $node, $path, $top, $outer );
 			} elseif ( 'divider' === $type ) {

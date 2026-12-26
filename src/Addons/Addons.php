@@ -39,6 +39,8 @@ if ( !defined( 'ABSPATH' ) ) {
  *     add_filter( 'remaily_form_tabs', fn( $tabs ) => $tabs + [ 'brevo' => [ 'label' => 'Brevo', 'addon' => 'brevo',
  *         'icon' => '<svg…>', 'fields' => [ … ] ] ] );
  *
+ * A control's 'selectors' (as Elementor's) make its value the form's CSS; remaily_style_controls fills a Style tab.
+ *
  * (A tab of its own in JavaScript: remaily.tabs with addon: slug.)
  *
  * Core knows nothing of licenses or payments: whatever an add-on needs of its own (a license, an account) it keeps,
@@ -55,6 +57,9 @@ if ( !defined( 'ABSPATH' ) ) {
  * and its saved values wait for it; read-only ones keep theirs too.
  */
 class Addons {
+	// The Style tab (remaily_style_controls): its values in a form's config['style'], not with the add-ons'
+	const STYLE = 'style';
+
 	// [ slug => [ 'enabled' => bool ] ]
 	const OPTION = 'remaily_addons';
 
@@ -185,12 +190,33 @@ class Addons {
 		if ( null === self::$tabs ) {
 			self::$tabs = [];
 
-			foreach ( (array) apply_filters( 'remaily_form_tabs', [] ) as $id => $tab ) {
+			/**
+			 * Controls of the form editor's Style tab, which shows only when there are some. Their values become the
+			 * form's CSS through selectors, as Elementor's ({{WRAPPER}} is the form):
+			 *
+			 *     add_filter( 'remaily_style_controls', fn( $controls ) => $controls + [
+			 *         'title_color' => [ 'type' => 'color', 'label' => 'Title color',
+			 *             'selectors' => [ '{{WRAPPER}} .vlt-title' => 'color: {{VALUE}};' ] ],
+			 *     ] );
+			 *
+			 * A node with 'styles' => [ 'minimal' ] shows, and prints its CSS, only on forms of that style; a tab of
+			 * remaily_form_tabs takes 'styles' too.
+			 *
+			 * @param array $controls A Controls tree
+			 */
+			$style = (array) apply_filters( 'remaily_style_controls', [] );
+
+			foreach ( (array) apply_filters( 'remaily_form_tabs', $style ? [ 'style' => [ 'label' => __( 'Style', 'remaily' ), 'fields' => $style ] ] : [] ) as $id => $tab ) {
 				$id    = sanitize_key( (string) $id );
 				$addon = (string) ( $tab['addon'] ?? '' );
 
 				if ( '' !== $id && !empty( $tab['fields'] ) && ( '' === $addon || self::runs( $addon ) ) ) {
 					self::$tabs[ $id ] = [ 'label' => (string) ( $tab['label'] ?? $id ), 'addon' => $addon, 'icon' => (string) ( $tab['icon'] ?? '' ), 'fields' => (array) $tab['fields'] ];
+
+					// Only for forms of these styles (Advanced → Form style)
+					if ( isset( $tab['styles'] ) ) {
+						self::$tabs[ $id ]['styles'] = array_values( array_map( 'strval', (array) $tab['styles'] ) );
+					}
 				}
 			}
 		}
@@ -199,12 +225,129 @@ class Addons {
 	}
 
 	/**
+	 * Those tabs as a form of a style has them: a tab or node of other styles left out, a tab left empty too
+	 *
+	 * @param string $style The form's style
+	 *
+	 * @return array [ id => [ 'label', 'addon', 'icon', 'fields' ] ]
+	 */
+	public static function form_tabs_for( $style ) {
+		$tabs = [];
+
+		foreach ( self::form_tabs() as $id => $tab ) {
+			$fields = isset( $tab['styles'] ) && !in_array( (string) $style, $tab['styles'], true ) ? [] : Controls::for_style( $tab['fields'], $style );
+
+			if ( $fields ) {
+				$tabs[ $id ] = [ 'fields' => $fields ] + $tab;
+			}
+		}
+
+		return $tabs;
+	}
+
+	/**
 	 * Values of those tabs in a new form
 	 *
 	 * @return array [ id => values ]
 	 */
 	public static function form_defaults() {
-		return array_map( static fn( $tab ) => Controls::defaults( $tab['fields'] ), self::form_tabs() );
+		return array_map( static fn( $tab ) => Controls::defaults( $tab['fields'] ), array_diff_key( self::form_tabs(), [ self::STYLE => true ] ) );
+	}
+
+	/**
+	 * The images the editor's tabs use, by ID, with their files in uploads: another site finds its copies by them
+	 *
+	 * @param array $config Settings
+	 *
+	 * @return array [ id => 2026/12/bg.jpg ]
+	 */
+	public static function media( array $config ) {
+		$media = [];
+
+		foreach ( self::form_tabs() as $id => $tab ) {
+			Controls::map_images( $tab['fields'], self::tab_values( $config, $id ), static function ( $image ) use ( &$media ) {
+				$file = (string) get_post_meta( $image, '_wp_attached_file', true );
+
+				if ( '' !== $file ) {
+					$media[ $image ] = $file;
+				}
+
+				return $image;
+			} );
+		}
+
+		return $media;
+	}
+
+	/**
+	 * Settings from another site with its images swapped for this site's copies: the same file in uploads, or else one
+	 * of the same name (a demo import's media). An image not found is left out, never another one put in its place
+	 *
+	 * @param array $config Settings
+	 * @param array $media  [ id => file ] of the other site (media())
+	 *
+	 * @return array
+	 */
+	public static function local_media( array $config, array $media ) {
+		if ( !$media ) {
+			return $config;
+		}
+
+		$find = static function ( $image ) use ( $media ) {
+			$file = (string) ( $media[ $image ] ?? '' );
+
+			if ( '' === $file ) {
+				return $image;
+			}
+
+			global $wpdb;
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- once a form on import
+			$found = (int) $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s LIMIT 1", $file ) );
+
+			if ( !$found ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- once a form on import
+				$found = (int) $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND ( meta_value = %s OR meta_value LIKE %s ) ORDER BY post_id DESC LIMIT 1", wp_basename( $file ), '%/' . $wpdb->esc_like( wp_basename( $file ) ) ) );
+			}
+
+			return $found;
+		};
+
+		foreach ( self::form_tabs() as $id => $tab ) {
+			$values = Controls::map_images( $tab['fields'], self::tab_values( $config, $id ), $find );
+
+			if ( self::STYLE === $id ) {
+				$config['style'] = $values;
+			} else {
+				$config['addons'][ $id ] = $values;
+			}
+		}
+
+		return $config;
+	}
+
+	/**
+	 * Values of the Style tab in a new form
+	 *
+	 * @return array
+	 */
+	public static function style_defaults() {
+		return isset( self::form_tabs()[ self::STYLE ] ) ? Controls::defaults( self::form_tabs()[ self::STYLE ]['fields'] ) : [];
+	}
+
+	/**
+	 * A tab's values in a form's settings: the Style tab's in config['style'], an add-on's in config['addons'][id]
+	 *
+	 * @param array  $config Form settings
+	 * @param string $id     Tab
+	 *
+	 * @return array
+	 */
+	public static function tab_values( array $config, $id ) {
+		// Objects too, as the editor and an export keep them
+		$values = self::STYLE === $id ? ( $config['style'] ?? [] ) : ( ( (array) ( $config['addons'] ?? [] ) )[ $id ] ?? [] );
+
+		return json_decode( (string) wp_json_encode( $values ), true ) ?: [];
 	}
 
 	/**
@@ -217,11 +360,22 @@ class Addons {
 	public static function form_sanitize( array $values ) {
 		$clean = [];
 
-		foreach ( self::form_tabs() as $id => $tab ) {
+		foreach ( array_diff_key( self::form_tabs(), [ self::STYLE => true ] ) as $id => $tab ) {
 			$clean[ $id ] = Controls::sanitize( $tab['fields'], $values[ $id ] ?? [] );
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Values of the Style tab, cleaned by its tree; [] while there is none (Config::save() keeps the stored ones)
+	 *
+	 * @param mixed $values Sent values
+	 *
+	 * @return array
+	 */
+	public static function style_sanitize( $values ) {
+		return isset( self::form_tabs()[ self::STYLE ] ) ? Controls::sanitize( self::form_tabs()[ self::STYLE ]['fields'], json_decode( (string) wp_json_encode( $values ), true ) ?: [] ) : [];
 	}
 
 	/**

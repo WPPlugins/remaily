@@ -1,17 +1,21 @@
 /**
  * Small controls of the sidebar and the tabs, in the editor's own look
  */
-import { useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon } from './icons.js';
 
 let uid = 0;
 const useId = (prefix) => useState(() => `remaily-${prefix}-${++uid}`)[0];
 
+// What a control shows after its label (the devices of a responsive one, tree.js)
+export const FieldExtra = createContext(null);
+
 // The label row (label, then right after it the "i" shown on hover), the folded tip under it, then the control; a
 // toggle's tip goes under the toggle. With onReset, a value that isn't the default gets a reset button
 export const Field = ({ label, help, id, children, inline = false, onReset }) => {
 	const [open, setOpen] = useState(false);
+	const extra = useContext(FieldExtra);
 	const reset = onReset && (
 		<button type="button" className="remaily-field-row__reset" title={__( 'Reset to default', 'remaily' )} aria-label={__( 'Reset to default', 'remaily' )} onClick={onReset}>
 			<Icon name="reset" />
@@ -30,6 +34,7 @@ export const Field = ({ label, help, id, children, inline = false, onReset }) =>
 				<div className="remaily-field-row__head">
 					{children}
 					{info}
+					{extra}
 				</div>
 				{tip}
 			</div>
@@ -38,7 +43,7 @@ export const Field = ({ label, help, id, children, inline = false, onReset }) =>
 
 	return (
 		<div className="remaily-field-row">
-			{(label || info) && (
+			{(label || info || extra) && (
 				<div className="remaily-field-row__head">
 					{label && (
 						<label className="remaily-field-row__label" htmlFor={id}>
@@ -46,6 +51,7 @@ export const Field = ({ label, help, id, children, inline = false, onReset }) =>
 						</label>
 					)}
 					{info}
+					{extra}
 					{reset}
 				</div>
 			)}
@@ -64,6 +70,87 @@ export const Text = ({ label, help, value, onChange, initial, ...rest }) => {
 	return (
 		<Field label={label} help={help} id={id} onReset={resetTo(initial, value, onChange)}>
 			<input id={id} className="remaily-input" type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
+		</Field>
+	);
+};
+
+// Files of the images picked or shown, by ID (2026/12/bg.jpg): form code takes them to another site
+export const mediaFiles = {};
+
+const remember = (id, url) => {
+	const file = String(url || '').split('/uploads/')[1];
+
+	if (id && file) {
+		mediaFiles[id] = decodeURIComponent(file);
+	}
+};
+
+// An image of the Media Library (wp.media, loaded with the editor when a tab has one): its ID
+export const ImageInput = ({ label, help, value, onChange }) => {
+	const id = useId('image');
+	const [url, setUrl] = useState('');
+	const media = window.wp?.media;
+
+	useEffect(() => {
+		setUrl('');
+
+		if (value && media) {
+			const image = media.attachment(value);
+
+			image.fetch().then(() => {
+				remember(value, image.get('url'));
+				setUrl(image.get('sizes')?.medium?.url || image.get('url') || '');
+			});
+		}
+	}, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const choose = () => {
+		const frame = media({ title: label, library: { type: 'image' }, multiple: false, button: { text: __( 'Choose image', 'remaily' ) } });
+
+		frame.on('select', () => onChange(frame.state().get('selection').first().get('id')));
+		frame.open();
+	};
+
+	return (
+		<Field label={label} help={help} id={id}>
+			<div className={`remaily-image${url ? ' has-image' : ''}`}>
+				<button type="button" id={id} className="remaily-image__drop" onClick={choose} disabled={!media} aria-label={value ? __( 'Replace image', 'remaily' ) : __( 'Choose image', 'remaily' )}>
+					{url ? (
+						<img src={url} alt="" />
+					) : (
+						<span className="remaily-image__empty">
+							<Icon name="plus" />
+							{value ? __( 'Loading…', 'remaily' ) : __( 'Choose image', 'remaily' )}
+						</span>
+					)}
+				</button>
+				{!!value && (
+					<div className="remaily-image__actions">
+						<button type="button" className="remaily-image__action" onClick={choose} disabled={!media} title={__( 'Replace image', 'remaily' )} aria-label={__( 'Replace image', 'remaily' )}>
+							<Icon name="pencil" />
+						</button>
+						<button type="button" className="remaily-image__action is-danger" onClick={() => onChange(0)} title={__( 'Remove', 'remaily' )} aria-label={__( 'Remove', 'remaily' )}>
+							<Icon name="trash" />
+						</button>
+					</div>
+				)}
+			</div>
+		</Field>
+	);
+};
+
+// A color as text (#hex, rgba(), a var()), with the browser's picker beside it, as Settings has it
+export const ColorInput = ({ label, help, value, onChange, initial, placeholder }) => {
+	const id = useId('color');
+
+	return (
+		<Field label={label} help={help} id={id} onReset={resetTo(initial, value, onChange)}>
+			<span className={`remaily-color${value ? '' : ' is-empty'}`}>
+				<span className="remaily-color__swatch" style={{ '--remaily-swatch': value || 'transparent' }}>
+					<input type="color" value={/^#[\da-f]{6}$/i.test(value || '') ? value : '#000000'} aria-label={label} onChange={(e) => onChange(e.target.value)} />
+				</span>
+				<input id={id} className="remaily-input is-mono" type="text" spellCheck={false} placeholder={placeholder} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+			</span>
 		</Field>
 	);
 };
@@ -206,8 +293,8 @@ export const FormatControl = ({ label, help, value, onChange, tokens, note, plac
 const TURN = 2;
 
 // A number with a ruler under it: drag the ruler sideways or step with its arrows
-// (Shift: by 10). Empty stays empty
-export const NumberInput = ({ label, help, value, onChange, step = 1, min = 0, max }) => {
+// (Shift: by 10). Empty stays empty. suffix (a unit) sits at the end of the box
+export const NumberInput = ({ label, help, value, onChange, onReset, step = 1, min = 0, max, placeholder, suffix }) => {
 	// Within min and max: over max as soon as it's typed, under min once the input is left (typing 1 on the way to 10)
 	const limit = (number) => Math.max(min, max === undefined ? number : Math.min(max, number));
 	const id = useId('number');
@@ -266,20 +353,32 @@ export const NumberInput = ({ label, help, value, onChange, step = 1, min = 0, m
 		set(current() + delta);
 	};
 
+	const input = (
+		<input
+			id={id}
+			className="remaily-input"
+			type="number"
+			min={Number.isFinite(min) ? min : undefined}
+			max={max}
+			step={step}
+			placeholder={placeholder}
+			value={shown}
+			onChange={(e) => onChange(e.target.value !== '' && max !== undefined && Number(e.target.value) > max ? String(max) : e.target.value)}
+			onBlur={(e) => e.target.value !== '' && Number(e.target.value) < min && onChange(String(min))}
+		/>
+	);
+
 	return (
-		<Field label={label} help={help} id={id}>
+		<Field label={label} help={help} id={id} onReset={onReset}>
 			<div className={`remaily-number${dragging ? ' is-dragging' : ''}`}>
-				<input
-					id={id}
-					className="remaily-input"
-					type="number"
-					min={min}
-					max={max}
-					step={step}
-					value={shown}
-					onChange={(e) => onChange(e.target.value !== '' && max !== undefined && Number(e.target.value) > max ? String(max) : e.target.value)}
-					onBlur={(e) => e.target.value !== '' && Number(e.target.value) < min && onChange(String(min))}
-				/>
+				{suffix ? (
+					<div className="remaily-number__box">
+						{input}
+						{suffix}
+					</div>
+				) : (
+					input
+				)}
 				<div className="remaily-number__ruler">
 					<button type="button" className="remaily-number__step" tabIndex={-1} aria-hidden="true" onClick={(e) => stepBy(e, -1)}>
 						◀
